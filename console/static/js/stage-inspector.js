@@ -127,11 +127,50 @@ class StageInspector {
             </div>
         `;
         
+        // AI Inferences (if available)
+        if (step.inferences) {
+            const inferences = JSON.parse(step.inferences);
+            if (inferences.length > 0) {
+                html += `
+                    <div class="section">
+                        <h4>🧠 AI Inferences (${inferences.length})</h4>
+                        <div class="inferences">
+                            ${inferences.map(inf => `
+                                <div class="inference-card">
+                                    <div class="inference-header">
+                                        <span class="field-name">${inf.field}</span>
+                                        <span class="confidence-badge confidence-${inf.confidence || 'unknown'}">
+                                            ${(inf.confidence || 'unknown').toUpperCase()}
+                                        </span>
+                                    </div>
+                                    <div class="inference-body">
+                                        <div class="inference-row">
+                                            <span class="label">Mentioned:</span>
+                                            <span class="value">"${inf.mentioned_text || 'N/A'}"</span>
+                                        </div>
+                                        <div class="inference-row">
+                                            <span class="label">Inferred:</span>
+                                            <span class="value inferred">${inf.inferred_value}</span>
+                                        </div>
+                                        ${inf.reasoning ? `
+                                        <div class="inference-reasoning">
+                                            <strong>Reasoning:</strong> ${inf.reasoning}
+                                        </div>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+        
         // AI Details (if available)
         if (step.llm_model) {
             html += `
                 <div class="section">
-                    <h4>🤖 AI Details</h4>
+                    <h4>🤖 AI Model Details</h4>
                     <div class="ai-details">
                         <div class="meta-item">
                             <span class="label">Model:</span>

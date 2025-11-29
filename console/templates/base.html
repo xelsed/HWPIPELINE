@@ -220,6 +220,82 @@
         .badge-removed { background: #ef4444; color: white; }
         .badge-modified { background: #f59e0b; color: white; }
         
+        /* AI Inference Cards */
+        .inferences {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .inference-card {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+            background: white;
+        }
+        
+        .inference-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: #f9fafb;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .inference-header .field-name {
+            font-weight: 600;
+            color: #111827;
+        }
+        
+        .confidence-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        
+        .confidence-high { background: #10b981; color: white; }
+        .confidence-medium { background: #f59e0b; color: white; }
+        .confidence-low { background: #ef4444; color: white; }
+        .confidence-unknown { background: #6b7280; color: white; }
+        
+        .inference-body {
+            padding: 12px;
+        }
+        
+        .inference-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .inference-row .label {
+            color: #6b7280;
+            font-weight: 600;
+        }
+        
+        .inference-row .value {
+            color: #111827;
+        }
+        
+        .inference-row .value.inferred {
+            color: #3b82f6;
+            font-weight: 600;
+        }
+        
+        .inference-reasoning {
+            margin-top: 12px;
+            padding: 12px;
+            background: #eff6ff;
+            border-left: 3px solid #3b82f6;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #1e40af;
+        }
+        
         @keyframes pulse {
             0%, 100% { transform: scale(1); }
             50% { transform: scale(1.02); }

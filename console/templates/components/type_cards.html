@@ -1,0 +1,220 @@
+<!-- Data Type Transformation Cards Component -->
+<div class="type-cards-container">
+    <h4 class="section-title">📦 Data Type Evolution</h4>
+    <div class="type-cards-flow">
+        
+        <!-- Scrape Stage Card -->
+        <div class="type-card" data-stage="scrape">
+            <div class="type-icon">🌐</div>
+            <div class="type-info">
+                <div class="type-name">HTML</div>
+                <div class="type-size" id="scrape-size">-- KB</div>
+                <div class="type-fields">1 field</div>
+            </div>
+            <div class="type-status" id="scrape-status">⊗</div>
+        </div>
+        
+        <!-- Arrow -->
+        <div class="type-arrow">
+            <span class="arrow-label">Parse</span>
+            <div class="arrow-line">→</div>
+        </div>
+        
+        <!-- Discover Stage Card -->
+        <div class="type-card" data-stage="discover">
+            <div class="type-icon">{}</div>
+            <div class="type-info">
+                <div class="type-name">Schema JSON</div>
+                <div class="type-size" id="discover-size">-- KB</div>
+                <div class="type-fields">~8 fields</div>
+            </div>
+            <div class="type-status" id="discover-status">⊗</div>
+        </div>
+        
+        <!-- Arrow -->
+        <div class="type-arrow">
+            <span class="arrow-label">Extract</span>
+            <div class="arrow-line">→</div>
+        </div>
+        
+        <!-- Extract Stage Card -->
+        <div class="type-card" data-stage="extract">
+            <div class="type-icon">📋</div>
+            <div class="type-info">
+                <div class="type-name">Assignments[]</div>
+                <div class="type-size" id="extract-size">-- KB</div>
+                <div class="type-fields">~12 items</div>
+            </div>
+            <div class="type-status" id="extract-status">⊗</div>
+        </div>
+        
+        <!-- Arrow -->
+        <div class="type-arrow">
+            <span class="arrow-label">Normalize</span>
+            <div class="arrow-line">→</div>
+        </div>
+        
+        <!-- Normalize Stage Card -->
+        <div class="type-card" data-stage="normalize">
+            <div class="type-icon">✨</div>
+            <div class="type-info">
+                <div class="type-name">Unified[]</div>
+                <div class="type-size" id="normalize-size">-- KB</div>
+                <div class="type-fields">22 fields/item</div>
+            </div>
+            <div class="type-status" id="normalize-status">⊗</div>
+        </div>
+        
+        <!-- Arrow -->
+        <div class="type-arrow">
+            <span class="arrow-label">Store</span>
+            <div class="arrow-line">→</div>
+        </div>
+        
+        <!-- Store Stage Card -->
+        <div class="type-card" data-stage="store">
+            <div class="type-icon">🗄️</div>
+            <div class="type-info">
+                <div class="type-name">DB Rows</div>
+                <div class="type-size" id="store-size">-- KB</div>
+                <div class="type-fields">SQLite</div>
+            </div>
+            <div class="type-status" id="store-status">⊗</div>
+        </div>
+        
+    </div>
+</div>
+
+<style>
+.type-cards-container {
+    margin: 20px 0;
+    padding: 20px;
+    background: #f9fafb;
+    border-radius: 8px;
+}
+
+.section-title {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 16px;
+    color: #374151;
+}
+
+.type-cards-flow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 10px 0;
+}
+
+.type-card {
+    min-width: 120px;
+    padding: 12px;
+    background: white;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+    transition: all 0.3s;
+}
+
+.type-card[data-status="running"] {
+    border-color: #fbbf24;
+    box-shadow: 0 0 20px rgba(251, 191, 36, 0.3);
+    animation: pulse-card 2s infinite;
+}
+
+.type-card[data-status="complete"] {
+    border-color: #10b981;
+}
+
+.type-icon {
+    font-size: 32px;
+}
+
+.type-info {
+    text-align: center;
+}
+
+.type-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #111827;
+}
+
+.type-size {
+    font-size: 18px;
+    font-weight: bold;
+    color: #3b82f6;
+    margin: 4px 0;
+}
+
+.type-fields {
+    font-size: 11px;
+    color: #6b7280;
+}
+
+.type-status {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    font-size: 16px;
+}
+
+.type-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.arrow-label {
+    font-size: 10px;
+    color: #6b7280;
+    font-weight: 600;
+}
+
+.arrow-line {
+    font-size: 24px;
+    color: #9ca3af;
+}
+
+@keyframes pulse-card {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+}
+</style>
+
+<script>
+// Update type cards based on Socket.IO events
+if (typeof socket !== 'undefined') {
+    socket.on('step_completed', function(data) {
+        updateTypeCard(data.step, data);
+    });
+}
+
+function updateTypeCard(step, data) {
+    // Update status icon
+    const statusEl = document.getElementById(`${step}-status`);
+    if (statusEl) {
+        statusEl.textContent = data.status === 'success' ? '✓' : '✗';
+    }
+    
+    // Update size
+    const sizeEl = document.getElementById(`${step}-size`);
+    if (sizeEl && data.data_size) {
+        const sizeKB = (data.data_size / 1024).toFixed(1);
+        sizeEl.textContent = `${sizeKB} KB`;
+    }
+    
+    // Update card status
+    const cardEl = document.querySelector(`.type-card[data-stage="${step}"]`);
+    if (cardEl) {
+        cardEl.setAttribute('data-status', 'complete');
+    }
+}
+</script>
