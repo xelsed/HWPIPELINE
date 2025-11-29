@@ -422,16 +422,32 @@ def sources_add():
     if not name or not source_type:
         return jsonify({"error": "Name and type required"}), 400
     
-    config = {
-        "url": request.form.get("url", ""),
-        "enabled": request.form.get("enabled") == "on"
-    }
+    # Start with provided config JSON if present
+    config_str = request.form.get("config", "").strip()
+    config: Dict[str, Any] = {}
+    if config_str:
+        try:
+            config = json.loads(config_str)
+        except Exception:
+            # Ignore malformed config; continue with empty/default
+            config = {}
+    
+    # Merge simple fields
+    url = request.form.get("url", "").strip()
+    if url:
+        config.setdefault("url", url)
+        # Map to adapter-specific key for GitHub sources
+        if source_type in ("github_itp", "github"):
+            config.setdefault("repo_url", url)
+    
+    enabled = request.form.get("enabled") == "on"
+    config["enabled"] = enabled
     
     with get_db() as conn:
         conn.execute("""
             INSERT INTO sources (name, type, config, enabled)
             VALUES (?, ?, ?, ?)
-        """, (name, source_type, json.dumps(config), config["enabled"]))
+        """, (name, source_type, json.dumps(config), enabled))
         conn.commit()
     
     logger.info(f"Added source: {name} ({source_type})")
@@ -923,13 +939,27 @@ def api_pipeline_step(step):
         if not pipeline_state["raw_data"]:
             return jsonify({"status": "error", "message": "Run scrape first"})
         
-        import openai
-        from dotenv import load_dotenv
-        load_dotenv()
-        
-        client = openai.OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-        
-        prompt = f"""Analyze this course page and discover its structure.
+        try:
+            import openai
+            from dotenv import load_dotenv
+            load_dotenv()
+            
+            # Emit progress event
+            socketio.emit('step_started', {
+                'step': 'discover',
+                'source': source,
+                'timestamp': datetime.now().isoformat()
+            })
+            
+            socketio.emit('step_progress', {
+                'step': 'discover',
+                'message': 'Analyzing page structure with AI...',
+                'timestamp': datetime.now().isoformat()
+            })
+            
+            client = openai.OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+            
+            prompt = f"""Analyze this course page and discover its structure.
 
 PAGE CONTENT:
 {pipeline_state['raw_data']['text'][:4000]}
@@ -945,21 +975,37 @@ Return JSON with:
     "homework_fields": ["title", "description", "due_date", ...],
     "homework_pages": ["urls to scrape"]
 }}"""
-        
-        response = client.chat.completions.create(
-            model="gpt-4o-mini",
-            messages=[{"role": "user", "content": prompt}],
-            response_format={"type": "json_object"}
-        )
-        
-        schema = json.loads(response.choices[0].message.content)
-        pipeline_state["schema"] = schema
-        
-        return jsonify({
-            "status": "success",
-            "step": "discover",
-            "schema": schema
-        })
+            
+            response = client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=[{"role": "user", "content": prompt}],
+                response_format={"type": "json_object"}
+            )
+            
+            schema = json.loads(response.choices[0].message.content)
+            pipeline_state["schema"] = schema
+            
+            # Emit completion event
+            socketio.emit('step_completed', {
+                'step': 'discover',
+                'status': 'success',
+                'source': source,
+                'timestamp': datetime.now().isoformat()
+            })
+            
+            return jsonify({
+                "status": "success",
+                "step": "discover",
+                "schema": schema
+            })
+            
+        except Exception as e:
+            logger.error(f"Discover step error: {e}")
+            return jsonify({
+                "status": "error",
+                "step": "discover",
+                "message": str(e)
+            }), 500
     
     elif step == "extract":
         # TIER 2 PHASE 2: Structured Extraction
