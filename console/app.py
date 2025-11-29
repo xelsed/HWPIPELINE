@@ -81,6 +81,66 @@ def init_db():
             started_at TEXT,
             completed_at TEXT
         );
+        
+        -- New tables for pipeline run tracking
+        CREATE TABLE IF NOT EXISTS pipeline_runs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            source_id INTEGER,
+            source_type TEXT NOT NULL,
+            source_name TEXT NOT NULL,
+            source_url TEXT,
+            status TEXT DEFAULT 'running',
+            started_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            completed_at TEXT,
+            duration_ms INTEGER,
+            assignments_found INTEGER DEFAULT 0,
+            assignments_stored INTEGER DEFAULT 0,
+            errors TEXT,
+            FOREIGN KEY (source_id) REFERENCES sources(id)
+        );
+        
+        CREATE TABLE IF NOT EXISTS pipeline_steps (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            run_id INTEGER NOT NULL,
+            step_name TEXT NOT NULL,
+            status TEXT DEFAULT 'pending',
+            started_at TEXT,
+            completed_at TEXT,
+            duration_ms INTEGER,
+            input_snapshot TEXT,
+            output_snapshot TEXT,
+            input_size INTEGER,
+            output_size INTEGER,
+            llm_model TEXT,
+            llm_prompt TEXT,
+            llm_response TEXT,
+            llm_tokens_in INTEGER,
+            llm_tokens_out INTEGER,
+            llm_cost REAL,
+            inferences TEXT,
+            ai_insights TEXT,
+            error_message TEXT,
+            FOREIGN KEY (run_id) REFERENCES pipeline_runs(id)
+        );
+        
+        CREATE TABLE IF NOT EXISTS field_transformations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            step_id INTEGER NOT NULL,
+            change_type TEXT NOT NULL,
+            field_name TEXT NOT NULL,
+            old_value TEXT,
+            new_value TEXT,
+            reasoning TEXT,
+            FOREIGN KEY (step_id) REFERENCES pipeline_steps(id)
+        );
+        
+        -- Indexes for better query performance
+        CREATE INDEX IF NOT EXISTS idx_runs_source ON pipeline_runs(source_id);
+        CREATE INDEX IF NOT EXISTS idx_runs_status ON pipeline_runs(status);
+        CREATE INDEX IF NOT EXISTS idx_steps_run ON pipeline_steps(run_id);
+        CREATE INDEX IF NOT EXISTS idx_steps_status ON pipeline_steps(status);
+        CREATE INDEX IF NOT EXISTS idx_assignments_due ON assignments(due_date);
+        CREATE INDEX IF NOT EXISTS idx_assignments_source ON assignments(source_type);
     """)
     conn.commit()
     conn.close()
