@@ -6,8 +6,35 @@
     <title>{% block title %}HW Pipeline{% endblock %}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Socket.IO for real-time updates -->
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
     <style>
         [x-cloak] { display: none !important; }
+        
+        /* Status colors for pipeline steps */
+        .status-idle { border-color: #9CA3AF; }
+        .status-running { 
+            border-color: #FBBF24; 
+            animation: pulse 2s infinite;
+        }
+        .status-success { border-color: #10B981; }
+        .status-error { border-color: #EF4444; }
+        
+        /* Log styles */
+        .log-entry {
+            padding: 4px 8px;
+            font-family: monospace;
+            font-size: 12px;
+            border-left: 3px solid #6B7280;
+        }
+        .log-info { border-left-color: #3B82F6; }
+        .log-success { border-left-color: #10B981; }
+        .log-error { border-left-color: #EF4444; }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
     </style>
 </head>
 <body class="bg-gray-100 min-h-screen">
@@ -64,5 +91,8 @@
             btn.innerHTML = '🔄 Sync All';
         }
     </script>
+    
+    <!-- Socket.IO Handler for Real-Time Updates -->
+    <script src="{{ url_for('static', filename='js/socket-handler.js') }}"></script>
 </body>
 </html>
