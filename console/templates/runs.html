@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Pipeline Runs{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <h1 class="text-3xl font-bold text-gray-800">Pipeline Run History</h1>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-4 gap-4">
+        <div class="bg-white rounded-lg shadow p-4">
+            <div class="text-sm text-gray-500">Total Runs</div>
+            <div class="text-2xl font-bold" id="stat-total">0</div>
+        </div>
+        <div class="bg-white rounded-lg shadow p-4">
+            <div class="text-sm text-gray-500">Successful</div>
+            <div class="text-2xl font-bold text-green-600" id="stat-success">0</div>
+        </div>
+        <div class="bg-white rounded-lg shadow p-4">
+            <div class="text-sm text-gray-500">Failed</div>
+            <div class="text-2xl font-bold text-red-600" id="stat-error">0</div>
+        </div>
+        <div class="bg-white rounded-lg shadow p-4">
+            <div class="text-sm text-gray-500">Avg Duration</div>
+            <div class="text-2xl font-bold text-blue-600" id="stat-duration">0s</div>
+        </div>
+    </div>
+
+    <!-- Runs Table -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <table class="w-full">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500">ID</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500">Source</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500">Started</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500">Status</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500">Assignments</th>
+                </tr>
+            </thead>
+            <tbody id="runs-tbody">
+                <tr><td colspan="5" class="px-4 py-8 text-center text-gray-500">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+fetch('/api/runs').then(r => r.json()).then(runs => {
+    document.getElementById('stat-total').textContent = runs.length;
+    document.getElementById('stat-success').textContent = runs.filter(r => r.status === 'success').length;
+    document.getElementById('stat-error').textContent = runs.filter(r => r.status === 'error').length;
+    
+    const durations = runs.filter(r => r.duration_ms).map(r => r.duration_ms);
+    const avg = durations.length ? durations.reduce((a,b) => a+b, 0) / durations.length / 1000 : 0;
+    document.getElementById('stat-duration').textContent = avg.toFixed(1) + 's';
+    
+    document.getElementById('runs-tbody').innerHTML = runs.map(run => `
+        <tr class="border-t hover:bg-gray-50">
+            <td class="px-4 py-3">#${run.id}</td>
+            <td class="px-4 py-3">${run.source_name}</td>
+            <td class="px-4 py-3">${new Date(run.started_at).toLocaleString()}</td>
+            <td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded ${
+                run.status === 'success' ? 'bg-green-100 text-green-800' :
+                run.status === 'error' ? 'bg-red-100 text-red-800' :
+                'bg-yellow-100 text-yellow-800'
+            }">${run.status}</span></td>
+            <td class="px-4 py-3">${run.assignments_found || 0}</td>
+        </tr>
+    `).join('') || '<tr><td colspan="5" class="px-4 py-8 text-center">No runs yet</td></tr>';
+});
+</script>
+{% endblock %}

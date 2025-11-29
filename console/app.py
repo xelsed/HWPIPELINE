@@ -364,18 +364,27 @@ def sources_list():
     return render_template("sources.html", sources=sources, adapters=adapters)
 
 
-@app.route("/sources/add", methods=["POST"])
+@app.route("/sources/add")
+def sources_add_form():
+    """Show add source form."""
+    return render_template("source_add.html")
+
+
+@app.route("/api/sources", methods=["POST"])
 def sources_add():
     """Add a new data source."""
     name = request.form.get("name")
     source_type = request.form.get("type")
-    config = request.form.get("config", "{}")
+    config = {
+        "url": request.form.get("url"),
+        "enabled": request.form.get("enabled") == "on"
+    }
     
     conn = get_db()
-    conn.execute(
-        "INSERT INTO sources (name, type, config) VALUES (?, ?, ?)",
-        (name, source_type, config)
-    )
+    conn.execute("""
+        INSERT INTO sources (name, type, config, enabled)
+        VALUES (?, ?, ?, ?)
+    """, (name, source_type, json.dumps(config), config["enabled"]))
     conn.commit()
     conn.close()
     
@@ -845,6 +854,12 @@ Return JSON:
 def pipeline_view():
     """Pipeline detailed view."""
     return render_template("pipeline.html", state=pipeline_state)
+
+
+@app.route("/runs")
+def runs_list():
+    """List all pipeline runs."""
+    return render_template("runs.html")
 
 
 # ============================================================
