@@ -31,6 +31,195 @@
         .log-success { border-left-color: #10B981; }
         .log-error { border-left-color: #EF4444; }
         
+        /* Particle animation styles */
+        .flow-particle {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 1;
+            transition: transform 1s ease-in-out, opacity 0.3s;
+        }
+        
+        /* Stage Inspector Drawer */
+        .stage-inspector {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10000;
+            pointer-events: none;
+        }
+        
+        .stage-inspector.active {
+            pointer-events: auto;
+        }
+        
+        .inspector-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0);
+            transition: background 0.3s;
+        }
+        
+        .stage-inspector.active .inspector-overlay {
+            background: rgba(0, 0, 0, 0.5);
+        }
+        
+        .inspector-drawer {
+            position: absolute;
+            right: -600px;
+            top: 0;
+            width: 600px;
+            max-width: 100%;
+            height: 100%;
+            background: white;
+            box-shadow: -2px 0 10px rgba(0, 0, 0, 0.2);
+            transition: right 0.3s ease-in-out;
+            overflow-y: auto;
+        }
+        
+        .stage-inspector.active .inspector-drawer {
+            right: 0;
+        }
+        
+        .inspector-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid #e5e7eb;
+            background: #f9fafb;
+        }
+        
+        .inspector-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #111827;
+        }
+        
+        .inspector-close {
+            background: #ef4444;
+            color: white;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+        }
+        
+        .inspector-close:hover {
+            background: #dc2626;
+        }
+        
+        .inspector-content {
+            padding: 20px;
+        }
+        
+        .step-overview h3 {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 16px;
+        }
+        
+        .step-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        
+        .meta-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px;
+            background: #f3f4f6;
+            border-radius: 4px;
+        }
+        
+        .meta-item .label {
+            font-weight: 600;
+            color: #6b7280;
+        }
+        
+        .meta-item .value {
+            font-weight: 500;
+            color: #111827;
+        }
+        
+        .section {
+            margin-bottom: 24px;
+        }
+        
+        .section h4 {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            color: #374151;
+        }
+        
+        .code-block {
+            background: #1f2937;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+        
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: #374151;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .code-block pre {
+            padding: 12px;
+            margin: 0;
+            color: #d1d5db;
+            font-family: monospace;
+            font-size: 12px;
+            overflow-x: auto;
+        }
+        
+        .transformations {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .transform-item {
+            padding: 12px;
+            border-radius: 6px;
+            border-left: 4px solid #6b7280;
+        }
+        
+        .transform-added { border-left-color: #10b981; background: #d1fae5; }
+        .transform-removed { border-left-color: #ef4444; background: #fee2e2; }
+        .transform-modified { border-left-color: #f59e0b; background: #fef3c7; }
+        
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .badge-added { background: #10b981; color: white; }
+        .badge-removed { background: #ef4444; color: white; }
+        .badge-modified { background: #f59e0b; color: white; }
+        
         @keyframes pulse {
             0%, 100% { transform: scale(1); }
             50% { transform: scale(1.02); }
@@ -94,5 +283,9 @@
     
     <!-- Socket.IO Handler for Real-Time Updates -->
     <script src="{{ url_for('static', filename='js/socket-handler.js') }}"></script>
+    <!-- Flow Animator for Particle Animations -->
+    <script src="{{ url_for('static', filename='js/flow-animator.js') }}"></script>
+    <!-- Stage Inspector for Detailed View -->
+    <script src="{{ url_for('static', filename='js/stage-inspector.js') }}"></script>
 </body>
 </html>

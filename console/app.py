@@ -23,6 +23,9 @@ from adapters import (
     ManualEntryAdapter
 )
 
+# Import utilities
+from utils import generate_diff
+
 # Initialize Flask
 app = Flask(__name__)
 CORS(app)
@@ -939,7 +942,7 @@ def api_get_step_diff(run_id, step_name):
     conn = get_db()
     
     step = conn.execute("""
-        SELECT input_snapshot, output_snapshot 
+        SELECT input_snapshot, output_snapshot, inferences
         FROM pipeline_steps 
         WHERE run_id = ? AND step_name = ?
     """, (run_id, step_name)).fetchone()
@@ -949,9 +952,22 @@ def api_get_step_diff(run_id, step_name):
     if not step:
         return jsonify({"error": "Step not found"}), 404
     
+    # Parse snapshots
+    before = json.loads(step["input_snapshot"]) if step["input_snapshot"] else {}
+    after = json.loads(step["output_snapshot"]) if step["output_snapshot"] else {}
+    
+    # Generate diff
+    diff = generate_diff(before, after)
+    
+    # Add inference information if available
+    if step["inferences"]:
+        inferences = json.loads(step["inferences"])
+        diff["inferences"] = inferences
+    
     return jsonify({
-        "before": json.loads(step["input_snapshot"]) if step["input_snapshot"] else None,
-        "after": json.loads(step["output_snapshot"]) if step["output_snapshot"] else None
+        "before": before,
+        "after": after,
+        "diff": diff
     })
 
 

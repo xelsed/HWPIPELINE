@@ -2,337 +2,340 @@
 {% block title %}Pipeline Console - HW Pipeline{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
-    <h1 class="text-3xl font-bold text-gray-800">Pipeline Architecture</h1>
+<!-- 3-PANEL DASHBOARD LAYOUT -->
+<div class="h-[calc(100vh-200px)]">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-4">
+        <h1 class="text-3xl font-bold text-gray-800">📊 Pipeline Console</h1>
+        <div class="flex gap-2">
+            <a href="/sources" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">
+                + Add Source
+            </a>
+            <button onclick="runAllSteps()" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">
+                ▶ Run Pipeline
+            </button>
+        </div>
+    </div>
 
-    <!-- ============================================================ -->
-    <!-- TIER 1: DATA SOURCES -->
-    <!-- ============================================================ -->
-    <div class="bg-gradient-to-r from-blue-600 to-blue-800 rounded-lg shadow-lg p-1">
-        <div class="bg-white rounded-lg p-6">
-            <div class="flex items-center justify-between mb-4">
-                <div>
-                    <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">Tier 1</span>
-                    <h2 class="text-xl font-bold text-gray-800">Data Sources (Ingestion)</h2>
-                    <p class="text-sm text-gray-500">Raw data from external platforms</p>
-                </div>
-                <a href="/sources" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
-                    Manage Sources
-                </a>
+    <!-- 3-PANEL GRID -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 h-full">
+        
+        <!-- ============================================================ -->
+        <!-- LEFT PANEL: ACTIVE SOURCES (30%) -->
+        <!-- ============================================================ -->
+        <div class="lg:col-span-3 bg-white rounded-lg shadow-lg p-4 overflow-y-auto">
+            <h2 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                <span class="mr-2">📂</span> Active Sources
+            </h2>
+            
+            <!-- Source Cards -->
+            <div class="space-y-3">
+                {% if sources %}
+                    {% for source in sources %}
+                    <div class="border-2 rounded-lg p-3 hover:shadow-md transition-shadow
+                                {% if source.type == 'github' %}border-gray-800 bg-gray-50
+                                {% elif source.type == 'brightspace' %}border-orange-500 bg-orange-50
+                                {% elif source.type == 'notion' %}border-black bg-gray-100
+                                {% else %}border-purple-500 bg-purple-50{% endif %}">
+                        
+                        <!-- Source Header -->
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center">
+                                <span class="text-2xl mr-2">
+                                    {% if source.type == 'github' %}🐙
+                                    {% elif source.type == 'brightspace' %}📚
+                                    {% elif source.type == 'notion' %}📝
+                                    {% else %}✏️{% endif %}
+                                </span>
+                                <div>
+                                    <p class="font-bold text-sm text-gray-800">{{ source.name }}</p>
+                                    <p class="text-xs text-gray-500">{{ source.type }}</p>
+                                </div>
+                            </div>
+                            <span class="status-indicator
+                                        {% if source.enabled %}text-green-500
+                                        {% else %}text-gray-400{% endif %}">
+                                ●
+                            </span>
+                        </div>
+                        
+                        <!-- Source Info -->
+                        <div class="text-xs text-gray-600 mb-2">
+                            {% if source.last_sync %}
+                            <p>Last sync: {{ source.last_sync }}</p>
+                            {% else %}
+                            <p class="text-orange-600">Not synced yet</p>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Action Button -->
+                        <button onclick="syncSource({{ source.id }}, '{{ source.type }}')" 
+                                class="w-full px-2 py-1 text-xs rounded text-white
+                                       {% if source.type == 'github' %}bg-gray-800 hover:bg-gray-900
+                                       {% elif source.type == 'brightspace' %}bg-orange-500 hover:bg-orange-600
+                                       {% elif source.type == 'notion' %}bg-black hover:bg-gray-800
+                                       {% else %}bg-purple-500 hover:bg-purple-600{% endif %}">
+                            🔄 Sync Now
+                        </button>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-8 text-gray-500">
+                        <p class="text-3xl mb-2">📭</p>
+                        <p class="text-sm">No sources configured</p>
+                        <a href="/sources" class="text-indigo-600 hover:underline text-sm">Add your first source</a>
+                    </div>
+                {% endif %}
             </div>
             
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <!-- GitHub Source -->
-                <div class="border-2 border-gray-800 rounded-lg p-4 bg-gray-50">
-                    <div class="flex items-center mb-3">
-                        <div class="w-10 h-10 bg-gray-800 rounded-full flex items-center justify-center text-white text-xl">
-                            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
-                        </div>
-                        <div class="ml-3">
-                            <p class="font-bold text-gray-800">GitHub ITP</p>
-                            <p class="text-xs text-gray-500">Wiki scraping</p>
-                        </div>
+            <!-- Stats Section -->
+            <div class="mt-6 pt-4 border-t border-gray-200">
+                <h3 class="text-sm font-bold text-gray-700 mb-3">📈 Statistics</h3>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Total Assignments:</span>
+                        <span class="font-bold text-gray-800">{{ stats.total_assignments }}</span>
                     </div>
-                    <div class="text-sm text-gray-600 mb-3">
-                        <p>• ICM-2025-Code</p>
-                        <p>• ICM-2025-Media</p>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Active Sources:</span>
+                        <span class="font-bold text-gray-800">{{ stats.total_sources }}</span>
                     </div>
-                    <button onclick="runPipelineStep('scrape', 'github')" 
-                            class="w-full px-3 py-2 bg-gray-800 text-white text-sm rounded hover:bg-gray-900">
-                        ▶ Scrape GitHub
-                    </button>
-                </div>
-
-                <!-- Brightspace Source -->
-                <div class="border-2 border-orange-500 rounded-lg p-4 bg-orange-50">
-                    <div class="flex items-center mb-3">
-                        <div class="w-10 h-10 bg-orange-500 rounded-full flex items-center justify-center text-white text-xl">
-                            📚
-                        </div>
-                        <div class="ml-3">
-                            <p class="font-bold text-gray-800">NYU Brightspace</p>
-                            <p class="text-xs text-gray-500">LMS integration</p>
-                        </div>
-                    </div>
-                    <div class="text-sm text-gray-600 mb-3">
-                        <p>• Requires NYU auth</p>
-                        <p>• CSV import supported</p>
-                    </div>
-                    <button onclick="runPipelineStep('scrape', 'brightspace')" 
-                            class="w-full px-3 py-2 bg-orange-500 text-white text-sm rounded hover:bg-orange-600">
-                        ▶ Import Brightspace
-                    </button>
-                </div>
-
-                <!-- Manual Source -->
-                <div class="border-2 border-purple-500 rounded-lg p-4 bg-purple-50">
-                    <div class="flex items-center mb-3">
-                        <div class="w-10 h-10 bg-purple-500 rounded-full flex items-center justify-center text-white text-xl">
-                            ✏️
-                        </div>
-                        <div class="ml-3">
-                            <p class="font-bold text-gray-800">Manual Entry</p>
-                            <p class="text-xs text-gray-500">Direct input</p>
-                        </div>
-                    </div>
-                    <div class="text-sm text-gray-600 mb-3">
-                        <p>• Add custom assignments</p>
-                        <p>• Override AI extraction</p>
-                    </div>
-                    <a href="/assignments/add" 
-                       class="block w-full px-3 py-2 bg-purple-500 text-white text-sm rounded hover:bg-purple-600 text-center">
-                        ▶ Add Manual
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Arrow Down -->
-    <div class="flex justify-center">
-        <div class="text-4xl text-gray-400">⬇️</div>
-    </div>
-
-    <!-- ============================================================ -->
-    <!-- TIER 2: AI PROCESSING -->
-    <!-- ============================================================ -->
-    <div class="bg-gradient-to-r from-green-600 to-emerald-600 rounded-lg shadow-lg p-1">
-        <div class="bg-white rounded-lg p-6">
-            <div class="flex items-center justify-between mb-4">
-                <div>
-                    <span class="text-xs font-bold text-green-600 uppercase tracking-wider">Tier 2</span>
-                    <h2 class="text-xl font-bold text-gray-800">AI Processing Layer</h2>
-                    <p class="text-sm text-gray-500">Schema discovery + structured extraction</p>
-                </div>
-                <a href="/pipeline" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">
-                    View Pipeline
-                </a>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- Schema Discovery -->
-                <div class="border border-green-200 rounded-lg p-4 bg-green-50">
-                    <h3 class="font-bold text-gray-800 mb-2">🔍 Phase 1: Schema Discovery</h3>
-                    <p class="text-sm text-gray-600 mb-3">
-                        AI analyzes raw page to discover structure:
-                    </p>
-                    <ul class="text-sm text-gray-600 space-y-1 mb-3">
-                        <li>• Page type (syllabus, homework, wiki)</li>
-                        <li>• Entities (instructors, sections, weeks)</li>
-                        <li>• Field schema (what data exists)</li>
-                        <li>• Navigation links to follow</li>
-                    </ul>
-                    <button onclick="runPipelineStep('discover')" 
-                            class="w-full px-3 py-2 bg-green-600 text-white text-sm rounded hover:bg-green-700">
-                        ▶ Run Discovery
-                    </button>
-                </div>
-
-                <!-- Extraction -->
-                <div class="border border-emerald-200 rounded-lg p-4 bg-emerald-50">
-                    <h3 class="font-bold text-gray-800 mb-2">📤 Phase 2: Structured Extraction</h3>
-                    <p class="text-sm text-gray-600 mb-3">
-                        AI extracts data using discovered schema:
-                    </p>
-                    <ul class="text-sm text-gray-600 space-y-1 mb-3">
-                        <li>• Assignment titles & descriptions</li>
-                        <li>• Due dates (parsed to YYYY-MM-DD)</li>
-                        <li>• Readings, resources, requirements</li>
-                        <li>• Week/instructor mapping</li>
-                    </ul>
-                    <button onclick="runPipelineStep('extract')" 
-                            class="w-full px-3 py-2 bg-emerald-600 text-white text-sm rounded hover:bg-emerald-700">
-                        ▶ Run Extraction
-                    </button>
-                </div>
-            </div>
-
-            <!-- Current Schema Display -->
-            <div class="mt-4 p-4 bg-gray-800 rounded-lg text-green-400 font-mono text-sm">
-                <p class="text-gray-400 mb-2"># Discovered Schema (from last run)</p>
-                <pre id="schema-display">{ "status": "No schema discovered yet. Run discovery first." }</pre>
-            </div>
-        </div>
-    </div>
-
-    <!-- Arrow Down -->
-    <div class="flex justify-center">
-        <div class="text-4xl text-gray-400">⬇️</div>
-    </div>
-
-    <!-- ============================================================ -->
-    <!-- TIER 3: NORMALIZATION -->
-    <!-- ============================================================ -->
-    <div class="bg-gradient-to-r from-yellow-500 to-amber-500 rounded-lg shadow-lg p-1">
-        <div class="bg-white rounded-lg p-6">
-            <div class="flex items-center justify-between mb-4">
-                <div>
-                    <span class="text-xs font-bold text-yellow-600 uppercase tracking-wider">Tier 3</span>
-                    <h2 class="text-xl font-bold text-gray-800">Normalization Layer</h2>
-                    <p class="text-sm text-gray-500">Unified schema across all sources</p>
-                </div>
-            </div>
-
-            <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-                <h3 class="font-bold text-gray-800 mb-2">📋 UnifiedAssignment Schema</h3>
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                    <div>
-                        <p class="font-medium text-gray-700">Identity</p>
-                        <ul class="text-gray-600">
-                            <li>• id</li>
-                            <li>• title</li>
-                            <li>• description</li>
-                        </ul>
-                    </div>
-                    <div>
-                        <p class="font-medium text-gray-700">Timing</p>
-                        <ul class="text-gray-600">
-                            <li>• due_date</li>
-                            <li>• week_number</li>
-                            <li>• semester</li>
-                        </ul>
-                    </div>
-                    <div>
-                        <p class="font-medium text-gray-700">Context</p>
-                        <ul class="text-gray-600">
-                            <li>• course_id</li>
-                            <li>• instructor</li>
-                            <li>• section</li>
-                        </ul>
-                    </div>
-                    <div>
-                        <p class="font-medium text-gray-700">Source</p>
-                        <ul class="text-gray-600">
-                            <li>• source_type</li>
-                            <li>• source_url</li>
-                            <li>• source_raw</li>
-                        </ul>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">This Week:</span>
+                        <span class="font-bold text-indigo-600">{{ stats.upcoming }}</span>
                     </div>
                 </div>
-            </div>
-
-            <div class="mt-4 flex items-center justify-between">
-                <p class="text-sm text-gray-600">
-                    <strong>{{ stats.total_assignments }}</strong> assignments normalized
-                </p>
-                <button onclick="runPipelineStep('normalize')" 
-                        class="px-4 py-2 bg-yellow-500 text-white rounded hover:bg-yellow-600">
-                    ▶ Re-normalize All
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Arrow Down -->
-    <div class="flex justify-center">
-        <div class="text-4xl text-gray-400">⬇️</div>
-    </div>
-
-    <!-- ============================================================ -->
-    <!-- TIER 4: STORAGE & OUTPUT -->
-    <!-- ============================================================ -->
-    <div class="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg shadow-lg p-1">
-        <div class="bg-white rounded-lg p-6">
-            <div class="flex items-center justify-between mb-4">
-                <div>
-                    <span class="text-xs font-bold text-indigo-600 uppercase tracking-wider">Tier 4</span>
-                    <h2 class="text-xl font-bold text-gray-800">Storage & Output</h2>
-                    <p class="text-sm text-gray-500">Database + Calendar export</p>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <!-- SQLite/D1 -->
-                <div class="border border-indigo-200 rounded-lg p-4 bg-indigo-50">
-                    <h3 class="font-bold text-gray-800 mb-2">🗄️ Database</h3>
-                    <p class="text-sm text-gray-600 mb-2">SQLite (local) / D1 (Cloudflare)</p>
-                    <div class="text-2xl font-bold text-indigo-600">{{ stats.total_assignments }}</div>
-                    <p class="text-xs text-gray-500">records stored</p>
-                    <a href="/assignments" class="block mt-3 text-center px-3 py-2 bg-indigo-600 text-white text-sm rounded hover:bg-indigo-700">
-                        View Data
-                    </a>
-                </div>
-
-                <!-- Calendar -->
-                <div class="border border-purple-200 rounded-lg p-4 bg-purple-50">
-                    <h3 class="font-bold text-gray-800 mb-2">📅 Calendar</h3>
-                    <p class="text-sm text-gray-600 mb-2">ICS export for calendar apps</p>
-                    <div class="text-2xl font-bold text-purple-600">{{ stats.upcoming }}</div>
-                    <p class="text-xs text-gray-500">due this week</p>
-                    <a href="/calendar/export.ics" class="block mt-3 text-center px-3 py-2 bg-purple-600 text-white text-sm rounded hover:bg-purple-700">
-                        Export .ics
-                    </a>
-                </div>
-
-                <!-- API -->
-                <div class="border border-pink-200 rounded-lg p-4 bg-pink-50">
-                    <h3 class="font-bold text-gray-800 mb-2">🔌 API</h3>
-                    <p class="text-sm text-gray-600 mb-2">REST endpoints</p>
-                    <div class="text-xs text-gray-600 font-mono">
-                        <p>GET /api/assignments</p>
-                        <p>POST /api/sync/all</p>
-                    </div>
-                    <a href="/api/assignments" target="_blank" class="block mt-3 text-center px-3 py-2 bg-pink-600 text-white text-sm rounded hover:bg-pink-700">
-                        View API
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ============================================================ -->
-    <!-- PIPELINE CONTROLS -->
-    <!-- ============================================================ -->
-    <div class="bg-gray-800 rounded-lg shadow-lg p-6 text-white">
-        <h2 class="text-xl font-bold mb-4">🚀 Run Full Pipeline</h2>
-        <div class="flex flex-wrap gap-4 items-center">
-            <button onclick="runFullPipeline()" 
-                    class="px-6 py-3 bg-green-500 text-white font-bold rounded-lg hover:bg-green-600 flex items-center">
-                <span class="text-xl mr-2">▶</span> Run All Steps
-            </button>
-            <div class="text-sm text-gray-400">
-                Scrape → Discover → Extract → Normalize → Store
             </div>
         </div>
         
-        <!-- Pipeline Log -->
-        <div class="mt-4 p-4 bg-gray-900 rounded-lg font-mono text-sm max-h-48 overflow-y-auto" id="pipeline-log">
-            <p class="text-gray-500">Pipeline log will appear here...</p>
+        <!-- ============================================================ -->
+        <!-- MIDDLE PANEL: PIPELINE FLOW (50%) -->
+        <!-- ============================================================ -->
+        <div class="lg:col-span-6 bg-white rounded-lg shadow-lg p-6 overflow-y-auto">
+            <h2 class="text-lg font-bold text-gray-800 mb-6 flex items-center">
+                <span class="mr-2">🔄</span> Pipeline Flow
+            </h2>
+            
+            <!-- Pipeline Stages -->
+            <div class="flex flex-col items-center space-y-4">
+                
+                <!-- Stage 1: Scrape -->
+                <div id="step-scrape" class="w-full max-w-md border-2 rounded-lg p-4 status-idle transition-all cursor-pointer hover:shadow-lg"
+                     onclick="stageInspector.open('scrape')">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <span class="status-icon text-2xl mr-3">⊗</span>
+                            <div>
+                                <h3 class="font-bold text-gray-800">Scrape</h3>
+                                <p class="text-xs text-gray-500">Fetch raw data from source • Click for details</p>
+                            </div>
+                        </div>
+                        <span class="duration text-sm text-gray-500"></span>
+                    </div>
+                    <div class="mt-2">
+                        <button onclick="event.stopPropagation(); runPipelineStep('scrape', 'github')" 
+                                class="px-3 py-1 bg-gray-600 text-white text-xs rounded hover:bg-gray-700">
+                            ▶ Run
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Arrow -->
+                <div class="text-3xl text-gray-300">↓</div>
+                
+                <!-- Stage 2: AI Discover -->
+                <div id="step-discover" class="w-full max-w-md border-2 rounded-lg p-4 status-idle transition-all">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <span class="status-icon text-2xl mr-3">⊗</span>
+                            <div>
+                                <h3 class="font-bold text-gray-800">AI Discover</h3>
+                                <p class="text-xs text-gray-500">Discover schema structure</p>
+                            </div>
+                        </div>
+                        <span class="duration text-sm text-gray-500"></span>
+                    </div>
+                    <div class="mt-2">
+                        <button onclick="runPipelineStep('discover')" 
+                                class="px-3 py-1 bg-green-600 text-white text-xs rounded hover:bg-green-700">
+                            ▶ Run
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Arrow -->
+                <div class="text-3xl text-gray-300">↓</div>
+                
+                <!-- Stage 3: AI Extract -->
+                <div id="step-extract" class="w-full max-w-md border-2 rounded-lg p-4 status-idle transition-all">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <span class="status-icon text-2xl mr-3">⊗</span>
+                            <div>
+                                <h3 class="font-bold text-gray-800">AI Extract</h3>
+                                <p class="text-xs text-gray-500">Extract structured data</p>
+                            </div>
+                        </div>
+                        <span class="duration text-sm text-gray-500"></span>
+                    </div>
+                    <div class="mt-2">
+                        <button onclick="runPipelineStep('extract')" 
+                                class="px-3 py-1 bg-emerald-600 text-white text-xs rounded hover:bg-emerald-700">
+                            ▶ Run
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Arrow -->
+                <div class="text-3xl text-gray-300">↓</div>
+                
+                <!-- Stage 4: Normalize -->
+                <div id="step-normalize" class="w-full max-w-md border-2 rounded-lg p-4 status-idle transition-all">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <span class="status-icon text-2xl mr-3">⊗</span>
+                            <div>
+                                <h3 class="font-bold text-gray-800">Normalize</h3>
+                                <p class="text-xs text-gray-500">Convert to unified schema</p>
+                            </div>
+                        </div>
+                        <span class="duration text-sm text-gray-500"></span>
+                    </div>
+                    <div class="mt-2">
+                        <button onclick="runPipelineStep('normalize')" 
+                                class="px-3 py-1 bg-yellow-600 text-white text-xs rounded hover:bg-yellow-700">
+                            ▶ Run
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Arrow -->
+                <div class="text-3xl text-gray-300">↓</div>
+                
+                <!-- Stage 5: Store -->
+                <div id="step-store" class="w-full max-w-md border-2 rounded-lg p-4 status-idle transition-all">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <span class="status-icon text-2xl mr-3">⊗</span>
+                            <div>
+                                <h3 class="font-bold text-gray-800">Store</h3>
+                                <p class="text-xs text-gray-500">Save to database</p>
+                            </div>
+                        </div>
+                        <span class="duration text-sm text-gray-500"></span>
+                    </div>
+                    <div class="mt-2">
+                        <button onclick="runPipelineStep('store')" 
+                                class="px-3 py-1 bg-indigo-600 text-white text-xs rounded hover:bg-indigo-700">
+                            ▶ Run
+                        </button>
+                    </div>
+                </div>
+                
+            </div>
+            
+            <!-- Pipeline Info -->
+            <div class="mt-6 p-4 bg-gray-50 rounded-lg text-sm text-gray-600">
+                <p><strong>💡 Tip:</strong> Click "Run Pipeline" to execute all stages sequentially, or run individual stages using the buttons above.</p>
+            </div>
         </div>
+        
+        <!-- ============================================================ -->
+        <!-- RIGHT PANEL: LIVE LOG (20%) -->
+        <!-- ============================================================ -->
+        <div class="lg:col-span-3 bg-gray-900 rounded-lg shadow-lg overflow-hidden flex flex-col">
+            <!-- Log Header -->
+            <div class="bg-gray-800 px-4 py-3 flex items-center justify-between">
+                <h2 class="text-sm font-bold text-white flex items-center">
+                    <span class="mr-2">📜</span> Live Log
+                </h2>
+                <button onclick="clearLog()" class="text-xs text-gray-400 hover:text-white">
+                    Clear
+                </button>
+            </div>
+            
+            <!-- Log Content -->
+            <div id="live-log" class="flex-1 overflow-y-auto p-4 space-y-1 font-mono text-xs text-gray-300">
+                <div class="log-entry log-info">
+                    [System] Console ready
+                </div>
+                <div class="log-entry log-info">
+                    [System] Socket.IO connected
+                </div>
+            </div>
+        </div>
+        
     </div>
 </div>
 
 <script>
-async function runPipelineStep(step, source = null) {
-    const log = document.getElementById('pipeline-log');
-    log.innerHTML += `<p class="text-yellow-400">[${new Date().toLocaleTimeString()}] Running ${step}${source ? ' ('+source+')' : ''}...</p>`;
-    
-    try {
-        const resp = await fetch(`/api/pipeline/${step}`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ source })
-        });
-        const data = await resp.json();
-        log.innerHTML += `<p class="text-green-400">[${new Date().toLocaleTimeString()}] ✓ ${step}: ${JSON.stringify(data)}</p>`;
-        
-        if (data.schema) {
-            document.getElementById('schema-display').textContent = JSON.stringify(data.schema, null, 2);
-        }
-    } catch (e) {
-        log.innerHTML += `<p class="text-red-400">[${new Date().toLocaleTimeString()}] ✗ Error: ${e}</p>`;
-    }
-    
-    log.scrollTop = log.scrollHeight;
+// Helper: Clear log
+function clearLog() {
+    const logContainer = document.getElementById('live-log');
+    logContainer.innerHTML = '<div class="log-entry log-info">[System] Log cleared</div>';
 }
 
-async function runFullPipeline() {
-    const steps = ['scrape', 'discover', 'extract', 'normalize', 'store'];
-    for (const step of steps) {
-        await runPipelineStep(step);
-        await new Promise(r => setTimeout(r, 500));
-    }
-    location.reload();
+// Helper: Sync specific source
+function syncSource(sourceId, sourceType) {
+    appendToLog(`[User] Syncing ${sourceType} source (ID: ${sourceId})...`, 'info');
+    
+    fetch(`/api/sync/${sourceId}`, {
+        method: 'POST'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            appendToLog(`[Success] Synced ${sourceType}: ${data.assignments || 0} assignments found`, 'success');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            appendToLog(`[Error] Failed to sync ${sourceType}: ${data.message || 'Unknown error'}`, 'error');
+        }
+    })
+    .catch(error => {
+        appendToLog(`[Error] Sync failed: ${error.message}`, 'error');
+    });
 }
+
+// Helper: Run all pipeline steps sequentially
+async function runAllSteps() {
+    const steps = ['scrape', 'discover', 'extract', 'normalize', 'store'];
+    appendToLog('[Pipeline] Starting full pipeline execution...', 'info');
+    
+    for (const step of steps) {
+        appendToLog(`[Pipeline] Running ${step}...`, 'info');
+        
+        try {
+            const response = await fetch(`/api/pipeline/${step}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ source: 'github' })
+            });
+            
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                appendToLog(`[Pipeline] ✓ ${step} completed`, 'success');
+            } else {
+                appendToLog(`[Pipeline] ✗ ${step} failed: ${data.message}`, 'error');
+                break; // Stop on error
+            }
+            
+            // Wait a bit between steps
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+        } catch (error) {
+            appendToLog(`[Pipeline] ✗ ${step} error: ${error.message}`, 'error');
+            break;
+        }
+    }
+    
+    appendToLog('[Pipeline] Execution complete', 'info');
+}
+
+// Initial log message
+setTimeout(() => {
+    appendToLog('[System] Dashboard loaded successfully', 'success');
+}, 500);
 </script>
+
 {% endblock %}
