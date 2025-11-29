@@ -12,10 +12,9 @@ class FlowAnimator {
 
     /**
      * Initialize the animator by calculating stage positions
+     * Re-calculates on each animation call to handle scroll/resize
      */
     init() {
-        if (this.initialized) return;
-        
         // Calculate positions of each stage for animation
         const stages = ['scrape', 'discover', 'extract', 'normalize', 'store'];
         
@@ -23,16 +22,37 @@ class FlowAnimator {
             const stageEl = document.getElementById(`step-${stageName}`);
             if (stageEl) {
                 const rect = stageEl.getBoundingClientRect();
+                // Account for scroll position
                 this.stagePositions[stageName] = {
-                    x: rect.left + rect.width / 2,
-                    y: rect.top + rect.height / 2,
+                    x: rect.left + rect.width / 2 + window.scrollX,
+                    y: rect.top + rect.height / 2 + window.scrollY,
                     element: stageEl
                 };
             }
         });
         
-        this.initialized = true;
-        console.log('✅ Flow animator initialized', this.stagePositions);
+        this.initialized = Object.keys(this.stagePositions).length > 0;
+        if (!this.initialized) {
+            console.warn('⚠️ Flow animator: No stages found');
+        }
+    }
+    
+    /**
+     * Run a demo animation to test the system
+     */
+    demo() {
+        console.log('🎬 Running flow animation demo');
+        this.init();
+        
+        const stages = ['scrape', 'discover', 'extract', 'normalize', 'store'];
+        let delay = 0;
+        
+        for (let i = 0; i < stages.length - 1; i++) {
+            setTimeout(() => {
+                this.animateFlow(stages[i], stages[i + 1], 5000);
+            }, delay);
+            delay += 800;
+        }
     }
 
     /**

@@ -3,22 +3,40 @@
 
 {% block content %}
 <div class="space-y-6">
-    <h1 class="text-3xl font-bold text-gray-800">Data Sources</h1>
+    <div class="flex justify-between items-center">
+        <h1 class="text-3xl font-bold text-gray-800">Data Sources</h1>
+        <button onclick="cleanupDuplicates()" class="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600">
+            🧹 Cleanup Duplicates
+        </button>
+    </div>
+    
+    <!-- Duplicate Warning Banner (hidden by default) -->
+    <div id="duplicate-warning" class="hidden bg-yellow-50 border-l-4 border-yellow-400 p-4">
+        <div class="flex">
+            <div class="flex-shrink-0">⚠️</div>
+            <div class="ml-3">
+                <p class="text-sm text-yellow-700">
+                    <strong>Duplicate detected!</strong> <span id="duplicate-message"></span>
+                </p>
+            </div>
+            <button onclick="document.getElementById('duplicate-warning').classList.add('hidden')" class="ml-auto text-yellow-700">×</button>
+        </div>
+    </div>
     
     <!-- Add New Source -->
     <div class="bg-white rounded-lg shadow p-6">
         <h2 class="text-lg font-semibold text-gray-800 mb-4">Add New Source</h2>
-        <form action="/sources/add" method="POST" class="space-y-4">
+        <form id="add-source-form" action="/api/sources" method="POST" class="space-y-4" onsubmit="return checkDuplicateBeforeSubmit(event)">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Name</label>
-                    <input type="text" name="name" required
+                    <label for="source-name" class="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                    <input type="text" name="name" id="source-name" required
                            class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-indigo-500 focus:border-indigo-500"
                            placeholder="e.g., ICM Fall 2025">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Type</label>
-                    <select name="type" required
+                    <label for="source-type" class="block text-sm font-medium text-gray-700 mb-1">Type</label>
+                    <select name="type" id="source-type" required
                             class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-indigo-500 focus:border-indigo-500">
                         <option value="">Select type...</option>
                         <option value="github_itp">GitHub ITP</option>
@@ -27,10 +45,10 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Config (JSON)</label>
-                    <input type="text" name="config"
+                    <label for="source-url" class="block text-sm font-medium text-gray-700 mb-1">URL</label>
+                    <input type="text" name="url" id="source-url"
                            class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-indigo-500 focus:border-indigo-500"
-                           placeholder='{"repo_url": "https://github.com/..."}'>
+                           placeholder="https://github.com/...">
                 </div>
             </div>
             <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">
@@ -43,7 +61,7 @@
     <div class="bg-white rounded-lg shadow p-6">
         <h2 class="text-lg font-semibold text-gray-800 mb-4">Quick Add - ITP Courses</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <form action="/sources/add" method="POST" class="border border-gray-200 rounded p-4 hover:bg-gray-50">
+            <form action="/api/sources" method="POST" class="border border-gray-200 rounded p-4 hover:bg-gray-50">
                 <input type="hidden" name="name" value="ICM 2025 Code">
                 <input type="hidden" name="type" value="github_itp">
                 <input type="hidden" name="config" value='{"repo_url": "https://github.com/ITPNYU/ICM-2025-Code"}'>
@@ -58,7 +76,7 @@
                 </div>
             </form>
             
-            <form action="/sources/add" method="POST" class="border border-gray-200 rounded p-4 hover:bg-gray-50">
+            <form action="/api/sources" method="POST" class="border border-gray-200 rounded p-4 hover:bg-gray-50">
                 <input type="hidden" name="name" value="ICM 2025 Media">
                 <input type="hidden" name="type" value="github_itp">
                 <input type="hidden" name="config" value='{"repo_url": "https://github.com/ITPNYU/ICM-2025-Media"}'>
@@ -77,14 +95,15 @@
 
     <!-- Existing Sources -->
     <div class="bg-white rounded-lg shadow">
-        <div class="px-6 py-4 border-b border-gray-200">
+        <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
             <h2 class="text-lg font-semibold text-gray-800">Configured Sources</h2>
+            <span class="text-sm text-gray-500">{{ sources|length }} source{% if sources|length != 1 %}s{% endif %}</span>
         </div>
         <div class="divide-y divide-gray-200">
             {% for s in sources %}
-            <div class="px-6 py-4">
+            <div class="px-6 py-4 source-row" id="source-{{ s.id }}">
                 <div class="flex justify-between items-start">
-                    <div>
+                    <div class="flex-grow">
                         <p class="font-medium text-gray-800">{{ s.name }}</p>
                         <p class="text-sm text-gray-500">Type: {{ s.type }}</p>
                         {% if s.config %}
@@ -103,6 +122,10 @@
                                 🔄 Sync Now
                             </button>
                         </form>
+                        <button onclick="deleteSource({{ s.id }}, '{{ s.name }}')" 
+                                class="px-3 py-1 bg-red-500 text-white text-sm rounded hover:bg-red-600">
+                            🗑️ Delete
+                        </button>
                     </div>
                 </div>
             </div>
@@ -114,4 +137,93 @@
         </div>
     </div>
 </div>
+
+<script>
+async function deleteSource(sourceId, sourceName) {
+    if (!confirm(`Delete source "${sourceName}"?\n\nThis will also delete associated learnings and questions.`)) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/sources/${sourceId}`, {
+            method: 'DELETE'
+        });
+        
+        if (response.ok) {
+            // Remove the row from the UI
+            const row = document.getElementById(`source-${sourceId}`);
+            if (row) {
+                row.style.transition = 'opacity 0.3s';
+                row.style.opacity = '0';
+                setTimeout(() => row.remove(), 300);
+            }
+        } else {
+            const data = await response.json();
+            alert(`Error: ${data.error}`);
+        }
+    } catch (error) {
+        alert(`Failed to delete: ${error.message}`);
+    }
+}
+
+async function cleanupDuplicates() {
+    if (!confirm('This will remove duplicate sources (keeping the oldest of each).\n\nContinue?')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/sources/cleanup-duplicates', {
+            method: 'POST'
+        });
+        const data = await response.json();
+        
+        if (data.duplicates_removed > 0) {
+            alert(`Removed ${data.duplicates_removed} duplicate(s).\n\nRefreshing page...`);
+            window.location.reload();
+        } else {
+            alert('No duplicates found!');
+        }
+    } catch (error) {
+        alert(`Failed: ${error.message}`);
+    }
+}
+
+async function checkDuplicateBeforeSubmit(event) {
+    event.preventDefault();
+    
+    const form = event.target;
+    const name = form.querySelector('[name="name"]').value;
+    const type = form.querySelector('[name="type"]').value;
+    const url = form.querySelector('[name="url"]').value;
+    
+    try {
+        const response = await fetch('/api/sources/check-duplicate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, type, url })
+        });
+        const data = await response.json();
+        
+        if (data.has_duplicates) {
+            const dups = data.duplicates.map(d => `"${d.name}" (${d.reason})`).join(', ');
+            const warning = document.getElementById('duplicate-warning');
+            document.getElementById('duplicate-message').textContent = 
+                `A similar source already exists: ${dups}. Add anyway?`;
+            warning.classList.remove('hidden');
+            
+            if (!confirm(`Similar source exists: ${dups}\n\nAdd anyway?`)) {
+                return false;
+            }
+        }
+        
+        // Submit the form
+        form.submit();
+    } catch (error) {
+        // On error, just submit
+        form.submit();
+    }
+    
+    return false;
+}
+</script>
 {% endblock %}

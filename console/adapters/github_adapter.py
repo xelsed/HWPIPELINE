@@ -55,7 +55,8 @@ class GitHubITPAdapter(BaseAdapter):
         try:
             resp = self.session.get(self.repo_url, timeout=10)
             return resp.status_code == 200
-        except:
+        except Exception as e:
+            print(f"GitHub connection test failed: {e}")
             return False
     
     def fetch_raw(self) -> List[Dict]:

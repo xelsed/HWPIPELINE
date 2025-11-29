@@ -241,28 +241,65 @@ class StageInspector {
             `;
         }
         
-        // Data Snapshots
+        // Data Snapshots with Visual Transformation View
         if (step.input_snapshot || step.output_snapshot) {
             html += `
                 <div class="section">
-                    <h4>📊 Data Snapshots</h4>
-                    ${step.input_snapshot ? `
-                        <div class="code-block">
-                            <div class="code-header"><span>Input</span></div>
-                            <pre>${this.formatJSON(step.input_snapshot)}</pre>
-                        </div>
-                    ` : ''}
-                    ${step.output_snapshot ? `
-                        <div class="code-block">
-                            <div class="code-header"><span>Output</span></div>
-                            <pre>${this.formatJSON(step.output_snapshot)}</pre>
-                        </div>
-                    ` : ''}
+                    <h4>📊 Data Transformation View</h4>
+                    <div id="transformation-viewer-container"></div>
+                    
+                    <details class="raw-data-toggle">
+                        <summary>View Raw JSON</summary>
+                        ${step.input_snapshot ? `
+                            <div class="code-block">
+                                <div class="code-header"><span>Input</span></div>
+                                <pre>${this.formatJSON(step.input_snapshot)}</pre>
+                            </div>
+                        ` : ''}
+                        ${step.output_snapshot ? `
+                            <div class="code-block">
+                                <div class="code-header"><span>Output</span></div>
+                                <pre>${this.formatJSON(step.output_snapshot)}</pre>
+                            </div>
+                        ` : ''}
+                    </details>
                 </div>
             `;
         }
         
         content.innerHTML = html;
+        
+        // Initialize Transformation Viewer if data available
+        if ((step.input_snapshot || step.output_snapshot) && window.TransformationViewer) {
+            const tvContainer = document.getElementById('transformation-viewer-container');
+            if (tvContainer) {
+                const viewer = new TransformationViewer('transformation-viewer-container');
+                let inputData = null;
+                let outputData = null;
+                
+                try {
+                    inputData = step.input_snapshot ? JSON.parse(step.input_snapshot) : null;
+                } catch (e) {
+                    inputData = step.input_snapshot; // Keep as string if not JSON
+                }
+                
+                try {
+                    outputData = step.output_snapshot ? JSON.parse(step.output_snapshot) : null;
+                } catch (e) {
+                    outputData = step.output_snapshot;
+                }
+                
+                // Parse inferences if available
+                let inferences = [];
+                if (step.inferences) {
+                    try {
+                        inferences = JSON.parse(step.inferences);
+                    } catch (e) {}
+                }
+                
+                viewer.show(inputData, outputData, inferences);
+            }
+        }
     }
 
     /**

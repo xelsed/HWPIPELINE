@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Dev Tools - HW Pipeline{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <div class="flex items-center justify-between">
+        <h1 class="text-3xl font-bold text-gray-800">🛠️ Developer Tools</h1>
+        <a href="/" class="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600">← Back to Dashboard</a>
+    </div>
+
+    <!-- Current Stats -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-lg font-semibold text-gray-800 mb-4">📊 Current Database Stats</h2>
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-4" id="stats-grid">
+            <div class="bg-blue-50 rounded-lg p-4 text-center">
+                <div class="text-3xl font-bold text-blue-600" id="stat-sources">{{ stats.sources }}</div>
+                <div class="text-sm text-gray-600">Sources</div>
+            </div>
+            <div class="bg-green-50 rounded-lg p-4 text-center">
+                <div class="text-3xl font-bold text-green-600" id="stat-assignments">{{ stats.assignments }}</div>
+                <div class="text-sm text-gray-600">Assignments</div>
+            </div>
+            <div class="bg-purple-50 rounded-lg p-4 text-center">
+                <div class="text-3xl font-bold text-purple-600" id="stat-runs">{{ stats.runs }}</div>
+                <div class="text-sm text-gray-600">Pipeline Runs</div>
+            </div>
+            <div class="bg-yellow-50 rounded-lg p-4 text-center">
+                <div class="text-3xl font-bold text-yellow-600" id="stat-questions">{{ stats.questions }}</div>
+                <div class="text-sm text-gray-600">AI Questions</div>
+            </div>
+            <div class="bg-pink-50 rounded-lg p-4 text-center">
+                <div class="text-3xl font-bold text-pink-600" id="stat-learnings">{{ stats.learnings }}</div>
+                <div class="text-sm text-gray-600">Learnings</div>
+            </div>
+        </div>
+        <button onclick="refreshStats()" class="mt-4 px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300">
+            🔄 Refresh Stats
+        </button>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-lg font-semibold text-gray-800 mb-4">⚡ Quick Actions</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            
+            <!-- Reset to Demo -->
+            <div class="border-2 border-green-200 rounded-lg p-4 bg-green-50">
+                <h3 class="font-bold text-green-800 mb-2">🎯 Reset to Demo State</h3>
+                <p class="text-sm text-gray-600 mb-3">Clear everything and add sample data (2 sources, 3 assignments)</p>
+                <button onclick="resetDemo()" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 w-full">
+                    Reset to Demo
+                </button>
+            </div>
+
+            <!-- Clear Runs Only -->
+            <div class="border-2 border-yellow-200 rounded-lg p-4 bg-yellow-50">
+                <h3 class="font-bold text-yellow-800 mb-2">🔄 Clear Pipeline Runs</h3>
+                <p class="text-sm text-gray-600 mb-3">Clear runs, steps, questions, learnings (keeps sources & assignments)</p>
+                <button onclick="clearRuns()" class="px-4 py-2 bg-yellow-600 text-white rounded hover:bg-yellow-700 w-full">
+                    Clear Runs
+                </button>
+            </div>
+
+            <!-- Clear Assignments -->
+            <div class="border-2 border-orange-200 rounded-lg p-4 bg-orange-50">
+                <h3 class="font-bold text-orange-800 mb-2">📋 Clear Assignments</h3>
+                <p class="text-sm text-gray-600 mb-3">Remove all extracted assignments (keeps sources)</p>
+                <button onclick="clearAssignments()" class="px-4 py-2 bg-orange-600 text-white rounded hover:bg-orange-700 w-full">
+                    Clear Assignments
+                </button>
+            </div>
+
+            <!-- Clear All -->
+            <div class="border-2 border-red-200 rounded-lg p-4 bg-red-50">
+                <h3 class="font-bold text-red-800 mb-2">⚠️ Clear ALL Data</h3>
+                <p class="text-sm text-gray-600 mb-3">Delete everything from the database. Cannot be undone!</p>
+                <button onclick="clearAll()" class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 w-full">
+                    Clear Everything
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Endpoints Reference -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-lg font-semibold text-gray-800 mb-4">📚 API Endpoints</h2>
+        <div class="space-y-3 font-mono text-sm">
+            <div class="flex items-center gap-3 p-2 bg-gray-50 rounded">
+                <span class="px-2 py-1 bg-green-500 text-white rounded text-xs">POST</span>
+                <code>/api/dev/reset-demo</code>
+                <span class="text-gray-500 ml-auto">Reset to demo state</span>
+            </div>
+            <div class="flex items-center gap-3 p-2 bg-gray-50 rounded">
+                <span class="px-2 py-1 bg-yellow-500 text-white rounded text-xs">POST</span>
+                <code>/api/dev/clear-runs</code>
+                <span class="text-gray-500 ml-auto">Clear pipeline data</span>
+            </div>
+            <div class="flex items-center gap-3 p-2 bg-gray-50 rounded">
+                <span class="px-2 py-1 bg-orange-500 text-white rounded text-xs">POST</span>
+                <code>/api/dev/clear-assignments</code>
+                <span class="text-gray-500 ml-auto">Clear assignments</span>
+            </div>
+            <div class="flex items-center gap-3 p-2 bg-gray-50 rounded">
+                <span class="px-2 py-1 bg-red-500 text-white rounded text-xs">POST</span>
+                <code>/api/dev/clear-all</code>
+                <span class="text-gray-500 ml-auto">Clear everything (requires {confirm: true})</span>
+            </div>
+            <div class="flex items-center gap-3 p-2 bg-gray-50 rounded">
+                <span class="px-2 py-1 bg-blue-500 text-white rounded text-xs">GET</span>
+                <code>/api/status</code>
+                <span class="text-gray-500 ml-auto">Get current stats</span>
+            </div>
+            <div class="flex items-center gap-3 p-2 bg-gray-50 rounded">
+                <span class="px-2 py-1 bg-blue-500 text-white rounded text-xs">GET</span>
+                <code>/health</code>
+                <span class="text-gray-500 ml-auto">Health check</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Log -->
+    <div class="bg-gray-800 rounded-lg shadow p-6">
+        <h2 class="text-lg font-semibold text-white mb-4">📝 Action Log</h2>
+        <div id="action-log" class="font-mono text-sm text-green-400 space-y-1 max-h-48 overflow-y-auto">
+            <div class="text-gray-500">// Actions will be logged here...</div>
+        </div>
+    </div>
+</div>
+
+<script>
+function log(message, type = 'info') {
+    const logEl = document.getElementById('action-log');
+    const time = new Date().toLocaleTimeString();
+    const colors = {
+        info: 'text-green-400',
+        error: 'text-red-400',
+        warn: 'text-yellow-400'
+    };
+    logEl.innerHTML += `<div class="${colors[type] || 'text-gray-400'}">[${time}] ${message}</div>`;
+    logEl.scrollTop = logEl.scrollHeight;
+}
+
+async function refreshStats() {
+    try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        document.getElementById('stat-sources').textContent = data.sources;
+        document.getElementById('stat-assignments').textContent = data.assignments;
+        document.getElementById('stat-runs').textContent = data.total_runs;
+        document.getElementById('stat-questions').textContent = data.pending_questions;
+        log('Stats refreshed');
+    } catch (e) {
+        log('Failed to refresh stats: ' + e.message, 'error');
+    }
+}
+
+async function resetDemo() {
+    if (!confirm('Reset to demo state? This will clear all existing data.')) return;
+    
+    try {
+        log('Resetting to demo state...');
+        const res = await fetch('/api/dev/reset-demo', { method: 'POST' });
+        const data = await res.json();
+        log(`Reset complete: ${data.sources} sources, ${data.assignments} assignments`);
+        refreshStats();
+    } catch (e) {
+        log('Reset failed: ' + e.message, 'error');
+    }
+}
+
+async function clearRuns() {
+    if (!confirm('Clear all pipeline runs and related data?')) return;
+    
+    try {
+        log('Clearing pipeline runs...');
+        const res = await fetch('/api/dev/clear-runs', { method: 'POST' });
+        const data = await res.json();
+        log(`Cleared: ${data.deleted.runs} runs, ${data.deleted.steps} steps, ${data.deleted.questions} questions`);
+        refreshStats();
+    } catch (e) {
+        log('Clear failed: ' + e.message, 'error');
+    }
+}
+
+async function clearAssignments() {
+    if (!confirm('Clear all assignments?')) return;
+    
+    try {
+        log('Clearing assignments...');
+        const res = await fetch('/api/dev/clear-assignments', { method: 'POST' });
+        const data = await res.json();
+        log(`Cleared ${data.deleted} assignments`);
+        refreshStats();
+    } catch (e) {
+        log('Clear failed: ' + e.message, 'error');
+    }
+}
+
+async function clearAll() {
+    if (!confirm('⚠️ DELETE ALL DATA? This cannot be undone!')) return;
+    if (!confirm('Are you REALLY sure? Type "yes" in the next prompt to confirm.')) return;
+    
+    const confirmText = prompt('Type "DELETE" to confirm:');
+    if (confirmText !== 'DELETE') {
+        log('Clear cancelled - confirmation not matched', 'warn');
+        return;
+    }
+    
+    try {
+        log('Clearing ALL data...');
+        const res = await fetch('/api/dev/clear-all', { 
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ confirm: true })
+        });
+        const data = await res.json();
+        log(`Cleared everything: ${JSON.stringify(data.deleted)}`);
+        refreshStats();
+    } catch (e) {
+        log('Clear failed: ' + e.message, 'error');
+    }
+}
+
+log('Dev tools loaded. Ready for action!');
+</script>
+{% endblock %}
