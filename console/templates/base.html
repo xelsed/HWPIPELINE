@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}HW Pipeline{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-indigo-600 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="/" class="text-xl font-bold">📚 HW Pipeline</a>
+                    <div class="ml-10 flex space-x-4">
+                        <a href="/" class="px-3 py-2 rounded hover:bg-indigo-500">Dashboard</a>
+                        <a href="/sources" class="px-3 py-2 rounded hover:bg-indigo-500">Sources</a>
+                        <a href="/assignments" class="px-3 py-2 rounded hover:bg-indigo-500">Assignments</a>
+                        <a href="/calendar" class="px-3 py-2 rounded hover:bg-indigo-500">Calendar</a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="syncAll()" class="bg-green-500 hover:bg-green-600 px-4 py-2 rounded font-medium">
+                        🔄 Sync All
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-6 px-4">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-gray-400 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p>Homework Pipeline Console • Built for ITP</p>
+        </div>
+    </footer>
+
+    <script>
+        async function syncAll() {
+            const btn = event.target;
+            btn.disabled = true;
+            btn.innerHTML = '⏳ Syncing...';
+            
+            try {
+                const resp = await fetch('/api/sync/all', { method: 'POST' });
+                const data = await resp.json();
+                alert('Sync complete: ' + JSON.stringify(data));
+                location.reload();
+            } catch (e) {
+                alert('Sync failed: ' + e);
+            }
+            
+            btn.disabled = false;
+            btn.innerHTML = '🔄 Sync All';
+        }
+    </script>
+</body>
+</html>

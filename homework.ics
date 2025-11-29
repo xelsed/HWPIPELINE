@@ -1,0 +1,207 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Homework Pipeline//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Course Homework
+BEGIN:VEVENT
+UID:hw-1-20251023@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20251023
+DTEND;VALUE=DATE:20251023
+SUMMARY:DOM worksheet
+DESCRIPTION:Continue to work on last week's worksheet.
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-2-20251016@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20251016
+DTEND;VALUE=DATE:20251016
+SUMMARY:Technical Presentation
+DESCRIPTION:Prepare a 5-minute technical presentation of one of your sketches. Focus on what's happening in your sketch computationally, clarify the vocabulary you will use, write out what you're going to say, and prepare any diagrams that will help you explain what's going on. Explain 1 thing you learned in making your sketch.\n\nReadings: Videos 8.1-8.10 (~2 hours), p5.dom section of Chapter 13.4-13.6 in Getting Started with P5.js, Getting Started with p5.js Chapters 13_05 + 13_06\n\nResources: Worksheet
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-3-20251009@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20251009
+DTEND;VALUE=DATE:20251009
+SUMMARY:Assessment on Loops
+DESCRIPTION:Complete the required assessment on loops with basic knowledge of p5 drawing functions, variables, and conditionals.\n\nReadings: Video 2.3 on JavaScript Object Literals (~10m), Videos 6.1-6.3, 7.1-7.7 (~2h), Getting Started with p5.js chapters 10-11\n\nResources: Worksheet
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-4-20251002@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20251002
+DTEND;VALUE=DATE:20251002
+SUMMARY:Pattern Assignment
+DESCRIPTION:Create a pattern by making something with a lot of repetition. Use loops where possible and consider how to rework the code to make it more efficient.\n\nReadings: Videos 5.1-5.3 (~40min), Getting Started with p5.js chapters 9-10\n\nResources: Worksheet 4
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-5-20250925@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20250925
+DTEND;VALUE=DATE:20250925
+SUMMARY:Choice-Making Sketch
+DESCRIPTION:Create a sketch that asks people to make difficult choices that have surprising consequences. Work in pairs, divide the idea into two parts, and combine those parts.\n\nReadings: Videos 4.1-4.2 (~25min), Chapter 4.5-4.13 of Getting Started with p5.js book\n\nResources: Worksheet 3
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-6-20250918@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20250918
+DTEND;VALUE=DATE:20250918
+SUMMARY:Relationship Sketch
+DESCRIPTION:Use variables to build in relationships between two or more elements in your sketch. Consider what’s related to what, positive or negative relationships, and create sketches that reflect this.\n\nReadings: Watch Conditionals 3.1 - 3.4 (~1hr), Getting Started with p5: Chapter 5 (Response), Go further with Transformations (Optional)\n\nResources: Worksheet
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-7-20251016@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20251016
+DTEND;VALUE=DATE:20251016
+SUMMARY:Technical Presentation
+DESCRIPTION:Prepare a 5-minute technical presentation of one of your sketches. Explain what's happening in your sketch computationally, clarify the vocabulary you will use, and prepare diagrams to help explain. Write down what you plan to say ahead of time.\n\nReadings: Chapter 7 in Getting Started with P5.js through Ex 7-9, Videos 8.1-8.10 (~2 hours), p5.dom section of Chapter 13.4-13.6 in Getting Started with P5.js\n\nResources: Examples, Video Examples, Getting Started with p5.js Chapters 13_05 + 13_06
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-8-20251009@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20251009
+DTEND;VALUE=DATE:20251009
+SUMMARY:Required Assessment on Loops
+DESCRIPTION:Complete an assessment on loops. There is no time-limit, but it's recommended to give yourself at least 30 minutes.\n\nReadings: More resources and code examples from Getting Started with p5.js chapters 10-11, Video 2.3 on JavaScript Object Literals (~10m), Videos 6.1-6.3, 7.1-7.7 (~2h)\n\nResources: common area outside of Room 426
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-9-20251009@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20251009
+DTEND;VALUE=DATE:20251009
+SUMMARY:Create a Sketch with Loops
+DESCRIPTION:Take a sketch you’ve already done and reorganize the code into functional units or create a new one. Aim to keep setup() and draw() as clean as possible, and do everything in functions you define. A challenge goal is to write a reusable function.\n\nReadings: Getting Started with P5.js chapters 10-11, Video Examples for Objects and Arrays, Learning Processing examples Chapters 8-9
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-10-20251002@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20251002
+DTEND;VALUE=DATE:20251002
+SUMMARY:Create a Pattern with Repetition
+DESCRIPTION:Create a pattern using repetition, and rewrite existing code to utilize loops. Explore if the resulting pattern is easy to see, and consider algorithmic design.\n\nReadings: Videos 5.1-5.3 (~40min), Getting Started with p5.js chapters 9-10, Examples for Videos 5.1-5.3
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-11-20250925@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20250925
+DTEND;VALUE=DATE:20250925
+SUMMARY:Conditional Statements Sketch
+DESCRIPTION:Create a sketch that asks for difficult choices with surprising consequences using conditional statements. Work in pairs to divide ideas and combine them in your sketches.\n\nReadings: Videos 4.1-4.2 (~25min), Chapter 4.5-4.13 of Getting Started with p5.js
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-12-20250925@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20250925
+DTEND;VALUE=DATE:20250925
+SUMMARY:Complete Worksheet 3
+DESCRIPTION:Complete the provided worksheet that corresponds to the week's topic.
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-13-20251002@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20251002
+DTEND;VALUE=DATE:20251002
+SUMMARY:Complete Worksheet 4
+DESCRIPTION:Complete the provided worksheet that corresponds to the week's topic.
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-14-20251009@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20251009
+DTEND;VALUE=DATE:20251009
+SUMMARY:Complete the Worksheet
+DESCRIPTION:Complete the worksheet related to loops.
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-15-20251023@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20251023
+DTEND;VALUE=DATE:20251023
+SUMMARY:Worksheet Completion
+DESCRIPTION:Complete worksheet.\n\nReadings: Videos: Images/Video 11.1-11.8, Chapter 7 in Getting Started with P5.js through Ex 7-9, p5VideoKit for Video Mixing Effects
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-16-20251016@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20251016
+DTEND;VALUE=DATE:20251016
+SUMMARY:Technical Presentation
+DESCRIPTION:Prepare a 5-minute technical presentation of one of your sketches, focusing on the computational aspects, vocabulary, and areas you learned.\n\nReadings: Videos 8.1-8.10, p5.dom section of Chapter 13.4-13.6 in Getting Started with P5.js, Examples from Chapters 13_05 + 13_06\n\nResources: Demo video
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-17-20251009@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20251009
+DTEND;VALUE=DATE:20251009
+SUMMARY:Loops Assessment
+DESCRIPTION:A loops-based assessment designed for all first-year students enrolled in ICM. It is not an individual assessment.\n\nResources: Worksheet, pencil + eraser
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-18-20251009@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20251009
+DTEND;VALUE=DATE:20251009
+SUMMARY:Functions Reorganization
+DESCRIPTION:Take a previous sketch and reorganize the code into functional units of labor, defining your own functions.\n\nReadings: Video 2.3 on JavaScript Object Literals, Videos 6.1-6.3, 7.1-7.7, Getting Started with p5.js chapters 10-11\n\nResources: More resources and code examples
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-19-20251002@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20251002
+DTEND;VALUE=DATE:20251002
+SUMMARY:Pattern Creation
+DESCRIPTION:Create a pattern using a loop that utilizes repetition. Rewrite a self-portrait using a loop instead of multiple rect() calls.\n\nReadings: Videos 5.1-5.3, Getting Started with p5.js chapters 9-10\n\nResources: Examples for Videos 5.1-5.3
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-20-20250925@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20250925
+DTEND;VALUE=DATE:20250925
+SUMMARY:Sketch with Conditional Statements
+DESCRIPTION:Create a sketch that asks people to make difficult choices with surprising consequences, using conditional statements.\n\nReadings: Videos 4.1-4.2, Chapter 4.5-4.13 of Getting Started with p5.js
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-21-20250918@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20250918
+DTEND;VALUE=DATE:20250918
+SUMMARY:Variables and Relationships
+DESCRIPTION:Build relationships between two or more elements in your sketch using variables, exploring how perception changes based on perspective.\n\nReadings: Conditionals Videos 3.1 - 3.4, Getting Started with p5: Chapters 5 and 6\n\nResources: Transformations Video Tutorials
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-22-20250911@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20250911
+DTEND;VALUE=DATE:20250911
+SUMMARY:[Ellen Nickles] Self-Portrait
+DESCRIPTION:Draw a simple 'self-portrait' with a pen/pencil on paper. Then, try your best to recreate it in code using p5. Reflect on the process of translating an idea into code.\n\nReadings: Coding Train videos 1.1-1.6 (~1hr 20min), p5 Reference\n\nResources: Week 1 Worksheet
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-23-20250918@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20250918
+DTEND;VALUE=DATE:20250918
+SUMMARY:[Ellen Nickles] Opposites
+DESCRIPTION:Choose a pair of words with opposite meanings and create one sketch to represent the pair. Consider illustrating the opposite meanings through composition, colors, or movement.\n\nReadings: Coding Train Videos 9.1-9.3 and 9.22, Optional: Coding Train Videos 16.1-16.2 (~20min)\n\nResources: Week 2 Worksheet
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-24-20250925@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20250925
+DTEND;VALUE=DATE:20250925
+SUMMARY:[Ellen Nickles] Choices
+DESCRIPTION:Create a sketch that asks people to make choices that have consequences, using conditional statements to control the flow of your programs. Reflect on factors influencing choices and unexpected outcomes.\n\nReadings: Coding Train Videos 3.1-3.4 (~1hr), Optional: Patt Vira’s tutorials on Conditionals (~20min)\n\nResources: Week 3 Worksheet
+END:VEVENT
+BEGIN:VEVENT
+UID:hw-25-20251006@hwpipeline
+DTSTAMP:20251128T213912Z
+DTSTART;VALUE=DATE:20251006
+DTEND;VALUE=DATE:20251006
+SUMMARY:[Ellen Nickles] Patterns
+DESCRIPTION:Create a coding project that illustrates patterns, considering the tendency to see patterns in nature and urban environments.\n\nReadings: Optional: Nature of Code Chapter 0: Randomness\n\nResources: Week 4 Worksheet
+END:VEVENT
+END:VCALENDAR

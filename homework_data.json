@@ -1,0 +1,392 @@
+{
+  "source_url": "https://github.com/ITPNYU/ICM-2025-Code",
+  "scraped_at": "2025-11-28T21:39:12.540592",
+  "structure": {
+    "page_type": "syllabus",
+    "has_multiple_sections": true,
+    "sections": [
+      "Mimi",
+      "Shawn Van Every",
+      "Ellen",
+      "John-Henry",
+      "Dave",
+      "Sam"
+    ],
+    "homework_links": [
+      "https://github.com/ITPNYU/ICM-2025-Code/wiki/Homework-Mimi-01",
+      "https://github.com/ITPNYU/ICM-2025-Code/wiki/Homework-Mimi-02",
+      "https://github.com/ITPNYU/ICM-2025-Code/wiki/Homework-Shawn-03",
+      "https://github.com/ITPNYU/ICM-2025-Code/wiki/Homework-Ellen-04"
+    ],
+    "structure": "weekly",
+    "semester": "unknown",
+    "notes": "The course covers a range of topics in computational media and is structured over 14 weeks, with detailed individual homework assignments linked for each section."
+  },
+  "assignments": [
+    {
+      "title": "Regular Assignments",
+      "description": "Assignments relevant to the class material must be documented on the class website, with outputs including written description, photos, screenshots, screen recordings, code, and video.",
+      "due_date": "by class time one week after they are assigned",
+      "week": null,
+      "readings": [],
+      "resources": [],
+      "professor": null,
+      "section": null
+    },
+    {
+      "title": "DOM worksheet",
+      "description": "Continue to work on last week's worksheet.",
+      "due_date": "Week 7",
+      "week": 7,
+      "readings": [],
+      "resources": [],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Technical Presentation",
+      "description": "Prepare a 5-minute technical presentation of one of your sketches. Focus on what's happening in your sketch computationally, clarify the vocabulary you will use, write out what you're going to say, and prepare any diagrams that will help you explain what's going on. Explain 1 thing you learned in making your sketch.",
+      "due_date": "not specified",
+      "week": 6,
+      "readings": [
+        "Videos 8.1-8.10 (~2 hours)",
+        "p5.dom section of Chapter 13.4-13.6 in Getting Started with P5.js",
+        "Getting Started with p5.js Chapters 13_05 + 13_06"
+      ],
+      "resources": [
+        "Worksheet"
+      ],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Assessment on Loops",
+      "description": "Complete the required assessment on loops with basic knowledge of p5 drawing functions, variables, and conditionals.",
+      "due_date": "Friday Oct 3 1-4PM and Monday Oct 6 3-6PM",
+      "week": 5,
+      "readings": [
+        "Video 2.3 on JavaScript Object Literals (~10m)",
+        "Videos 6.1-6.3, 7.1-7.7 (~2h)",
+        "Getting Started with p5.js chapters 10-11"
+      ],
+      "resources": [
+        "Worksheet"
+      ],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Pattern Assignment",
+      "description": "Create a pattern by making something with a lot of repetition. Use loops where possible and consider how to rework the code to make it more efficient.",
+      "due_date": "not specified",
+      "week": 4,
+      "readings": [
+        "Videos 5.1-5.3 (~40min)",
+        "Getting Started with p5.js chapters 9-10"
+      ],
+      "resources": [
+        "Worksheet 4"
+      ],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Choice-Making Sketch",
+      "description": "Create a sketch that asks people to make difficult choices that have surprising consequences. Work in pairs, divide the idea into two parts, and combine those parts.",
+      "due_date": "not specified",
+      "week": 3,
+      "readings": [
+        "Videos 4.1-4.2 (~25min)",
+        "Chapter 4.5-4.13 of Getting Started with p5.js book"
+      ],
+      "resources": [
+        "Worksheet 3"
+      ],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Relationship Sketch",
+      "description": "Use variables to build in relationships between two or more elements in your sketch. Consider what\u2019s related to what, positive or negative relationships, and create sketches that reflect this.",
+      "due_date": "not specified",
+      "week": 2,
+      "readings": [
+        "Watch Conditionals 3.1 - 3.4 (~1hr)",
+        "Getting Started with p5: Chapter 5 (Response)",
+        "Go further with Transformations (Optional)"
+      ],
+      "resources": [
+        "Worksheet"
+      ],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Technical Presentation",
+      "description": "Prepare a 5-minute technical presentation of one of your sketches. Explain what's happening in your sketch computationally, clarify the vocabulary you will use, and prepare diagrams to help explain. Write down what you plan to say ahead of time.",
+      "due_date": "Week 6",
+      "week": 6,
+      "readings": [
+        "Chapter 7 in Getting Started with P5.js through Ex 7-9",
+        "Videos 8.1-8.10 (~2 hours)",
+        "p5.dom section of Chapter 13.4-13.6 in Getting Started with P5.js"
+      ],
+      "resources": [
+        "Examples",
+        "Video Examples",
+        "Getting Started with p5.js Chapters 13_05 + 13_06"
+      ],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Required Assessment on Loops",
+      "description": "Complete an assessment on loops. There is no time-limit, but it's recommended to give yourself at least 30 minutes.",
+      "due_date": "Friday Oct 3 1-4PM & Monday Oct 6 3 - 6PM",
+      "week": 5,
+      "readings": [
+        "More resources and code examples from Getting Started with p5.js chapters 10-11",
+        "Video 2.3 on JavaScript Object Literals (~10m)",
+        "Videos 6.1-6.3, 7.1-7.7 (~2h)"
+      ],
+      "resources": [
+        "common area outside of Room 426"
+      ],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Create a Sketch with Loops",
+      "description": "Take a sketch you\u2019ve already done and reorganize the code into functional units or create a new one. Aim to keep setup() and draw() as clean as possible, and do everything in functions you define. A challenge goal is to write a reusable function.",
+      "due_date": "Week 5",
+      "week": 5,
+      "readings": [
+        "Getting Started with P5.js chapters 10-11",
+        "Video Examples for Objects and Arrays",
+        "Learning Processing examples Chapters 8-9"
+      ],
+      "resources": [],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Create a Pattern with Repetition",
+      "description": "Create a pattern using repetition, and rewrite existing code to utilize loops. Explore if the resulting pattern is easy to see, and consider algorithmic design.",
+      "due_date": "Week 4",
+      "week": 4,
+      "readings": [
+        "Videos 5.1-5.3 (~40min)",
+        "Getting Started with p5.js chapters 9-10",
+        "Examples for Videos 5.1-5.3"
+      ],
+      "resources": [],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Conditional Statements Sketch",
+      "description": "Create a sketch that asks for difficult choices with surprising consequences using conditional statements. Work in pairs to divide ideas and combine them in your sketches.",
+      "due_date": "Week 3",
+      "week": 3,
+      "readings": [
+        "Videos 4.1-4.2 (~25min)",
+        "Chapter 4.5-4.13 of Getting Started with p5.js"
+      ],
+      "resources": [],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Complete Worksheet 3",
+      "description": "Complete the provided worksheet that corresponds to the week's topic.",
+      "due_date": "Week 3",
+      "week": 3,
+      "readings": [],
+      "resources": [],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Complete Worksheet 4",
+      "description": "Complete the provided worksheet that corresponds to the week's topic.",
+      "due_date": "Week 4",
+      "week": 4,
+      "readings": [],
+      "resources": [],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Complete the Worksheet",
+      "description": "Complete the worksheet related to loops.",
+      "due_date": "Week 5",
+      "week": 5,
+      "readings": [],
+      "resources": [],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Worksheet Completion",
+      "description": "Complete worksheet.",
+      "due_date": "Week 7",
+      "week": 7,
+      "readings": [
+        "Videos: Images/Video 11.1-11.8",
+        "Chapter 7 in Getting Started with P5.js through Ex 7-9",
+        "p5VideoKit for Video Mixing Effects"
+      ],
+      "resources": [],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Technical Presentation",
+      "description": "Prepare a 5-minute technical presentation of one of your sketches, focusing on the computational aspects, vocabulary, and areas you learned.",
+      "due_date": "next class",
+      "week": 6,
+      "readings": [
+        "Videos 8.1-8.10",
+        "p5.dom section of Chapter 13.4-13.6 in Getting Started with P5.js",
+        "Examples from Chapters 13_05 + 13_06"
+      ],
+      "resources": [
+        "Demo video"
+      ],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Loops Assessment",
+      "description": "A loops-based assessment designed for all first-year students enrolled in ICM. It is not an individual assessment.",
+      "due_date": "Choose ~30 minutes on either Friday, October 3, 1-4pm or Monday, October 6, 3-6pm",
+      "week": 5,
+      "readings": [],
+      "resources": [
+        "Worksheet",
+        "pencil + eraser"
+      ],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Functions Reorganization",
+      "description": "Take a previous sketch and reorganize the code into functional units of labor, defining your own functions.",
+      "due_date": "not specified",
+      "week": 5,
+      "readings": [
+        "Video 2.3 on JavaScript Object Literals",
+        "Videos 6.1-6.3, 7.1-7.7",
+        "Getting Started with p5.js chapters 10-11"
+      ],
+      "resources": [
+        "More resources and code examples"
+      ],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Pattern Creation",
+      "description": "Create a pattern using a loop that utilizes repetition. Rewrite a self-portrait using a loop instead of multiple rect() calls.",
+      "due_date": "not specified",
+      "week": 4,
+      "readings": [
+        "Videos 5.1-5.3",
+        "Getting Started with p5.js chapters 9-10"
+      ],
+      "resources": [
+        "Examples for Videos 5.1-5.3"
+      ],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Sketch with Conditional Statements",
+      "description": "Create a sketch that asks people to make difficult choices with surprising consequences, using conditional statements.",
+      "due_date": "not specified",
+      "week": 3,
+      "readings": [
+        "Videos 4.1-4.2",
+        "Chapter 4.5-4.13 of Getting Started with p5.js"
+      ],
+      "resources": [],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Variables and Relationships",
+      "description": "Build relationships between two or more elements in your sketch using variables, exploring how perception changes based on perspective.",
+      "due_date": "not specified",
+      "week": 2,
+      "readings": [
+        "Conditionals Videos 3.1 - 3.4",
+        "Getting Started with p5: Chapters 5 and 6"
+      ],
+      "resources": [
+        "Transformations Video Tutorials"
+      ],
+      "professor": "",
+      "section": ""
+    },
+    {
+      "title": "Self-Portrait",
+      "description": "Draw a simple 'self-portrait' with a pen/pencil on paper. Then, try your best to recreate it in code using p5. Reflect on the process of translating an idea into code.",
+      "due_date": "Sept 15, 2025",
+      "week": 1,
+      "readings": [
+        "Coding Train videos 1.1-1.6 (~1hr 20min)",
+        "p5 Reference"
+      ],
+      "resources": [
+        "Week 1 Worksheet"
+      ],
+      "professor": "Ellen Nickles",
+      "section": "Section 04"
+    },
+    {
+      "title": "Opposites",
+      "description": "Choose a pair of words with opposite meanings and create one sketch to represent the pair. Consider illustrating the opposite meanings through composition, colors, or movement.",
+      "due_date": "Sept 22, 2025",
+      "week": 2,
+      "readings": [
+        "Coding Train Videos 9.1-9.3 and 9.22",
+        "Optional: Coding Train Videos 16.1-16.2 (~20min)"
+      ],
+      "resources": [
+        "Week 2 Worksheet"
+      ],
+      "professor": "Ellen Nickles",
+      "section": "Section 04"
+    },
+    {
+      "title": "Choices",
+      "description": "Create a sketch that asks people to make choices that have consequences, using conditional statements to control the flow of your programs. Reflect on factors influencing choices and unexpected outcomes.",
+      "due_date": "Sept 29, 2025",
+      "week": 3,
+      "readings": [
+        "Coding Train Videos 3.1-3.4 (~1hr)",
+        "Optional: Patt Vira\u2019s tutorials on Conditionals (~20min)"
+      ],
+      "resources": [
+        "Week 3 Worksheet"
+      ],
+      "professor": "Ellen Nickles",
+      "section": "Section 04"
+    },
+    {
+      "title": "Patterns",
+      "description": "Create a coding project that illustrates patterns, considering the tendency to see patterns in nature and urban environments.",
+      "due_date": "Oct 6, 2025",
+      "week": 4,
+      "readings": [
+        "Optional: Nature of Code Chapter 0: Randomness"
+      ],
+      "resources": [
+        "Week 4 Worksheet"
+      ],
+      "professor": "Ellen Nickles",
+      "section": "Section 04"
+    }
+  ],
+  "calendar_file": "homework.ics"
+}

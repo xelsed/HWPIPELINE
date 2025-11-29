@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ assignment.title }} - HW Pipeline{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <a href="/assignments" class="text-indigo-600 hover:text-indigo-800">← Back to Assignments</a>
+    
+    <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex justify-between items-start mb-6">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-800">{{ assignment.title }}</h1>
+                <p class="text-gray-500 mt-1">
+                    {{ assignment.instructor or 'Unknown Instructor' }} • 
+                    Week {{ assignment.week_number or '?' }} •
+                    {{ assignment.course_name or assignment.course_id or 'Unknown Course' }}
+                </p>
+            </div>
+            <span class="inline-block px-3 py-1 text-sm rounded 
+                {% if assignment.source_type == 'github' %}bg-gray-800 text-white
+                {% elif assignment.source_type == 'brightspace' %}bg-orange-500 text-white
+                {% else %}bg-blue-500 text-white{% endif %}">
+                {{ assignment.source_type }}
+            </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            <div class="bg-gray-50 rounded p-4">
+                <p class="text-sm text-gray-500">Due Date</p>
+                <p class="text-xl font-semibold text-gray-800">{{ assignment.due_date or 'Not specified' }}</p>
+            </div>
+            <div class="bg-gray-50 rounded p-4">
+                <p class="text-sm text-gray-500">Section</p>
+                <p class="text-xl font-semibold text-gray-800">{{ assignment.section or 'N/A' }}</p>
+            </div>
+            <div class="bg-gray-50 rounded p-4">
+                <p class="text-sm text-gray-500">Semester</p>
+                <p class="text-xl font-semibold text-gray-800">{{ assignment.semester or '' }} {{ assignment.year or '' }}</p>
+            </div>
+        </div>
+
+        <div class="prose max-w-none">
+            <h2 class="text-lg font-semibold text-gray-800 mb-2">Description</h2>
+            <div class="bg-gray-50 rounded p-4 whitespace-pre-wrap text-gray-700">{{ assignment.description or 'No description available.' }}</div>
+        </div>
+
+        {% if assignment.source_url %}
+        <div class="mt-6 pt-6 border-t border-gray-200">
+            <a href="{{ assignment.source_url }}" target="_blank" 
+               class="inline-flex items-center text-indigo-600 hover:text-indigo-800">
+                🔗 View Original Source →
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
