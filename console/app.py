@@ -10,6 +10,7 @@ import json
 from datetime import datetime
 from flask import Flask, render_template, request, jsonify, redirect, url_for
 from flask_cors import CORS
+from flask_socketio import SocketIO, emit
 
 # Add parent directory to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -25,6 +26,9 @@ from adapters import (
 # Initialize Flask
 app = Flask(__name__)
 CORS(app)
+
+# Initialize Socket.IO for real-time updates
+socketio = SocketIO(app, cors_allowed_origins="*", async_mode='threading')
 
 # Data storage (local SQLite for now)
 import sqlite3
@@ -623,9 +627,25 @@ def api_pipeline_step(step):
         # TIER 1: Scrape data from source
         import requests
         from bs4 import BeautifulSoup
+        import time
+        
+        # Emit step started event
+        socketio.emit('step_started', {
+            'step': 'scrape',
+            'source': source,
+            'timestamp': datetime.now().isoformat()
+        })
         
         if source == "github":
             url = "https://github.com/ITPNYU/ICM-2025-Code"
+            
+            socketio.emit('step_progress', {
+                'step': 'scrape',
+                'message': f'Fetching {url}...',
+                'timestamp': datetime.now().isoformat()
+            })
+            
+            start_time = time.time()
             resp = requests.get(url, headers={"User-Agent": "HWPipeline/1.0"})
             soup = BeautifulSoup(resp.text, 'html.parser')
             content = soup.find('article', class_='markdown-body')
@@ -637,20 +657,39 @@ def api_pipeline_step(step):
                 if 'wiki' in a['href'].lower() and 'homework' in a['href'].lower():
                     links.append({"text": a.get_text(strip=True), "url": a['href']})
             
+            duration = int((time.time() - start_time) * 1000)
+            
             pipeline_state["raw_data"] = {
                 "url": url,
                 "text": text[:2000],
                 "links": links[:10]
             }
             
-            return jsonify({
+            result = {
                 "status": "success",
                 "step": "scrape",
                 "source": source,
                 "text_length": len(text),
                 "links_found": len(links),
-                "preview": text[:200]
+                "preview": text[:200],
+                "duration_ms": duration
+            }
+            
+            # Emit step completed event
+            socketio.emit('step_completed', {
+                'step': 'scrape',
+                'status': 'success',
+                'source': source,
+                'data_size': len(text),
+                'summary': {
+                    'text_length': len(text),
+                    'links_found': len(links)
+                },
+                'duration_ms': duration,
+                'timestamp': datetime.now().isoformat()
             })
+            
+            return jsonify(result)
         else:
             return jsonify({"status": "error", "message": f"Source {source} not implemented yet"})
     
@@ -925,4 +964,5 @@ if __name__ == "__main__":
     print("HOMEWORK PIPELINE CONSOLE")
     print("=" * 50)
     print(f"\n🌐 Open: http://localhost:5000\n")
-    app.run(debug=True, port=5000)
+    print("✅ Socket.IO enabled for real-time updates\n")
+    socketio.run(app, debug=True, port=5000, allow_unsafe_werkzeug=True)
