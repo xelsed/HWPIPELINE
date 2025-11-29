@@ -151,6 +151,165 @@ init_db()
 
 
 # ============================================================
+# HELPER FUNCTIONS - Pipeline Run Tracking
+# ============================================================
+
+def create_run(source_id, source_type, source_name, source_url=None):
+    """Create a new pipeline run and return its ID."""
+    conn = get_db()
+    cursor = conn.execute("""
+        INSERT INTO pipeline_runs (source_id, source_type, source_name, source_url, status, started_at)
+        VALUES (?, ?, ?, ?, 'running', datetime('now'))
+    """, (source_id, source_type, source_name, source_url))
+    run_id = cursor.lastrowid
+    conn.commit()
+    conn.close()
+    return run_id
+
+
+def update_run(run_id, status=None, assignments_found=None, assignments_stored=None, errors=None):
+    """Update a pipeline run."""
+    conn = get_db()
+    
+    # Build update query dynamically
+    updates = []
+    params = []
+    
+    if status:
+        updates.append("status = ?")
+        params.append(status)
+        if status in ['success', 'error', 'partial']:
+            updates.append("completed_at = datetime('now')")
+            updates.append("duration_ms = (julianday(datetime('now')) - julianday(started_at)) * 86400000")
+    
+    if assignments_found is not None:
+        updates.append("assignments_found = ?")
+        params.append(assignments_found)
+    
+    if assignments_stored is not None:
+        updates.append("assignments_stored = ?")
+        params.append(assignments_stored)
+    
+    if errors:
+        updates.append("errors = ?")
+        params.append(json.dumps(errors) if isinstance(errors, list) else errors)
+    
+    if updates:
+        params.append(run_id)
+        query = f"UPDATE pipeline_runs SET {', '.join(updates)} WHERE id = ?"
+        conn.execute(query, params)
+        conn.commit()
+    
+    conn.close()
+
+
+def create_step(run_id, step_name):
+    """Create a new pipeline step and return its ID."""
+    conn = get_db()
+    cursor = conn.execute("""
+        INSERT INTO pipeline_steps (run_id, step_name, status, started_at)
+        VALUES (?, ?, 'running', datetime('now'))
+    """, (run_id, step_name))
+    step_id = cursor.lastrowid
+    conn.commit()
+    conn.close()
+    return step_id
+
+
+def update_step(step_id, status=None, input_snapshot=None, output_snapshot=None,
+                input_size=None, output_size=None, llm_model=None, llm_prompt=None,
+                llm_response=None, llm_tokens_in=None, llm_tokens_out=None, 
+                llm_cost=None, inferences=None, ai_insights=None, error_message=None):
+    """Update a pipeline step."""
+    conn = get_db()
+    
+    updates = []
+    params = []
+    
+    if status:
+        updates.append("status = ?")
+        params.append(status)
+        if status in ['success', 'error']:
+            updates.append("completed_at = datetime('now')")
+            updates.append("duration_ms = (julianday(datetime('now')) - julianday(started_at)) * 86400000")
+    
+    if input_snapshot is not None:
+        updates.append("input_snapshot = ?")
+        # Truncate large snapshots
+        params.append(input_snapshot[:5000] if isinstance(input_snapshot, str) else json.dumps(input_snapshot)[:5000])
+    
+    if output_snapshot is not None:
+        updates.append("output_snapshot = ?")
+        params.append(output_snapshot[:5000] if isinstance(output_snapshot, str) else json.dumps(output_snapshot)[:5000])
+    
+    if input_size is not None:
+        updates.append("input_size = ?")
+        params.append(input_size)
+    
+    if output_size is not None:
+        updates.append("output_size = ?")
+        params.append(output_size)
+    
+    if llm_model:
+        updates.append("llm_model = ?")
+        params.append(llm_model)
+    
+    if llm_prompt:
+        updates.append("llm_prompt = ?")
+        params.append(llm_prompt[:10000])  # Truncate long prompts
+    
+    if llm_response:
+        updates.append("llm_response = ?")
+        params.append(llm_response[:10000])  # Truncate long responses
+    
+    if llm_tokens_in is not None:
+        updates.append("llm_tokens_in = ?")
+        params.append(llm_tokens_in)
+    
+    if llm_tokens_out is not None:
+        updates.append("llm_tokens_out = ?")
+        params.append(llm_tokens_out)
+    
+    if llm_cost is not None:
+        updates.append("llm_cost = ?")
+        params.append(llm_cost)
+    
+    if inferences:
+        updates.append("inferences = ?")
+        params.append(json.dumps(inferences) if isinstance(inferences, list) else inferences)
+    
+    if ai_insights:
+        updates.append("ai_insights = ?")
+        params.append(json.dumps(ai_insights) if isinstance(ai_insights, dict) else ai_insights)
+    
+    if error_message:
+        updates.append("error_message = ?")
+        params.append(error_message)
+    
+    if updates:
+        params.append(step_id)
+        query = f"UPDATE pipeline_steps SET {', '.join(updates)} WHERE id = ?"
+        conn.execute(query, params)
+        conn.commit()
+    
+    conn.close()
+
+
+def store_transformation(step_id, change_type, field_name, old_value=None, new_value=None, reasoning=None):
+    """Store a field transformation."""
+    conn = get_db()
+    conn.execute("""
+        INSERT INTO field_transformations (step_id, change_type, field_name, old_value, new_value, reasoning)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, (step_id, change_type, field_name, 
+          str(old_value)[:1000] if old_value else None,
+          str(new_value)[:1000] if new_value else None,
+          reasoning))
+    conn.commit()
+    conn.close()
+
+
+# ============================================================
 # ROUTES - Dashboard
 # ============================================================
 
@@ -644,6 +803,117 @@ Return JSON:
 def pipeline_view():
     """Pipeline detailed view."""
     return render_template("pipeline.html", state=pipeline_state)
+
+
+# ============================================================
+# API ROUTES - Pipeline Runs
+# ============================================================
+
+@app.route("/api/runs", methods=["GET"])
+def api_get_runs():
+    """Get all pipeline runs."""
+    conn = get_db()
+    
+    # Get query parameters for filtering
+    source_type = request.args.get("source_type")
+    status = request.args.get("status")
+    limit = request.args.get("limit", 50, type=int)
+    
+    query = "SELECT * FROM pipeline_runs WHERE 1=1"
+    params = []
+    
+    if source_type:
+        query += " AND source_type = ?"
+        params.append(source_type)
+    
+    if status:
+        query += " AND status = ?"
+        params.append(status)
+    
+    query += " ORDER BY started_at DESC LIMIT ?"
+    params.append(limit)
+    
+    runs = conn.execute(query, params).fetchall()
+    conn.close()
+    
+    return jsonify([dict(run) for run in runs])
+
+
+@app.route("/api/runs/<int:run_id>", methods=["GET"])
+def api_get_run(run_id):
+    """Get detailed information about a specific run."""
+    conn = get_db()
+    
+    # Get run details
+    run = conn.execute("SELECT * FROM pipeline_runs WHERE id = ?", (run_id,)).fetchone()
+    
+    if not run:
+        conn.close()
+        return jsonify({"error": "Run not found"}), 404
+    
+    # Get all steps for this run
+    steps = conn.execute("""
+        SELECT * FROM pipeline_steps 
+        WHERE run_id = ? 
+        ORDER BY started_at ASC
+    """, (run_id,)).fetchall()
+    
+    conn.close()
+    
+    return jsonify({
+        "run": dict(run),
+        "steps": [dict(step) for step in steps]
+    })
+
+
+@app.route("/api/runs/<int:run_id>/steps/<step_name>", methods=["GET"])
+def api_get_step(run_id, step_name):
+    """Get detailed information about a specific step."""
+    conn = get_db()
+    
+    step = conn.execute("""
+        SELECT * FROM pipeline_steps 
+        WHERE run_id = ? AND step_name = ?
+    """, (run_id, step_name)).fetchone()
+    
+    if not step:
+        conn.close()
+        return jsonify({"error": "Step not found"}), 404
+    
+    # Get transformations for this step
+    transformations = conn.execute("""
+        SELECT * FROM field_transformations 
+        WHERE step_id = ?
+    """, (step["id"],)).fetchall()
+    
+    conn.close()
+    
+    return jsonify({
+        "step": dict(step),
+        "transformations": [dict(t) for t in transformations]
+    })
+
+
+@app.route("/api/runs/<int:run_id>/diff/<step_name>", methods=["GET"])
+def api_get_step_diff(run_id, step_name):
+    """Get before/after diff for a step."""
+    conn = get_db()
+    
+    step = conn.execute("""
+        SELECT input_snapshot, output_snapshot 
+        FROM pipeline_steps 
+        WHERE run_id = ? AND step_name = ?
+    """, (run_id, step_name)).fetchone()
+    
+    conn.close()
+    
+    if not step:
+        return jsonify({"error": "Step not found"}), 404
+    
+    return jsonify({
+        "before": json.loads(step["input_snapshot"]) if step["input_snapshot"] else None,
+        "after": json.loads(step["output_snapshot"]) if step["output_snapshot"] else None
+    })
 
 
 # ============================================================
