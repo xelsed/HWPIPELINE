@@ -437,9 +437,10 @@ function clearLog() {
     logContainer.innerHTML = '<div class="log-entry log-info">[System] Log cleared</div>';
 }
 
-// Helper: Sync specific source
+// Helper: Sync specific source (runs full AI pipeline)
 function syncSource(sourceId, sourceType) {
-    appendToLog(`[User] Syncing ${sourceType} source (ID: ${sourceId})...`, 'info');
+    appendToLog(`[Pipeline] Running AI pipeline for ${sourceType} (ID: ${sourceId})...`, 'info');
+    appendToLog(`[Pipeline] Steps: scrape → discover → extract → normalize → store`, 'info');
     
     fetch(`/api/sync/${sourceId}`, {
         method: 'POST'
@@ -447,14 +448,17 @@ function syncSource(sourceId, sourceType) {
     .then(response => response.json())
     .then(data => {
         if (data.status === 'success') {
-            appendToLog(`[Success] Synced ${sourceType}: ${data.assignments || 0} assignments found`, 'success');
-            setTimeout(() => location.reload(), 1000);
+            const steps = data.steps || {};
+            const stepsSummary = Object.keys(steps).map(s => `${s}:✓`).join(' ');
+            appendToLog(`[Pipeline] ✓ Completed: ${stepsSummary}`, 'success');
+            appendToLog(`[Pipeline] Stored ${data.assignments_stored || 0} assignments`, 'success');
+            setTimeout(() => location.reload(), 1500);
         } else {
-            appendToLog(`[Error] Failed to sync ${sourceType}: ${data.message || 'Unknown error'}`, 'error');
+            appendToLog(`[Error] Pipeline failed: ${data.message || 'Unknown error'}`, 'error');
         }
     })
     .catch(error => {
-        appendToLog(`[Error] Sync failed: ${error.message}`, 'error');
+        appendToLog(`[Error] Pipeline failed: ${error.message}`, 'error');
     });
 }
 

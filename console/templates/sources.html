@@ -117,11 +117,10 @@
                         {% if s.last_sync %}
                         <span class="text-sm text-gray-400">Last sync: {{ s.last_sync[:16] }}</span>
                         {% endif %}
-                        <form action="/sources/{{ s.id }}/sync" method="POST" class="inline">
-                            <button type="submit" class="px-3 py-1 bg-indigo-600 text-white text-sm rounded hover:bg-indigo-700">
-                                🔄 Sync Now
-                            </button>
-                        </form>
+                        <button onclick="runPipeline({{ s.id }}, '{{ s.name }}')" 
+                                class="px-3 py-1 bg-indigo-600 text-white text-sm rounded hover:bg-indigo-700">
+                            🚀 Run Pipeline
+                        </button>
                         <button onclick="deleteSource({{ s.id }}, '{{ s.name }}')" 
                                 class="px-3 py-1 bg-red-500 text-white text-sm rounded hover:bg-red-600">
                             🗑️ Delete
@@ -139,6 +138,48 @@
 </div>
 
 <script>
+// Run the unified AI pipeline for a source
+async function runPipeline(sourceId, sourceName) {
+    const button = event.target;
+    const originalText = button.innerHTML;
+    button.disabled = true;
+    button.innerHTML = '⏳ Running...';
+    
+    try {
+        const response = await fetch(`/api/sync/${sourceId}`, {
+            method: 'POST'
+        });
+        const data = await response.json();
+        
+        if (data.status === 'success') {
+            button.innerHTML = '✅ Done!';
+            button.classList.remove('bg-indigo-600');
+            button.classList.add('bg-green-600');
+            
+            // Show result
+            alert(`Pipeline completed for "${sourceName}"!\n\nSteps: ${Object.keys(data.steps || {}).join(' → ')}\nAssignments stored: ${data.assignments_stored || 0}`);
+            
+            // Reload after delay
+            setTimeout(() => window.location.reload(), 1000);
+        } else {
+            button.innerHTML = '❌ Failed';
+            button.classList.remove('bg-indigo-600');
+            button.classList.add('bg-red-600');
+            alert(`Pipeline failed: ${data.message || 'Unknown error'}`);
+        }
+    } catch (error) {
+        button.innerHTML = '❌ Error';
+        alert(`Failed: ${error.message}`);
+    } finally {
+        setTimeout(() => {
+            button.disabled = false;
+            button.innerHTML = originalText;
+            button.classList.remove('bg-green-600', 'bg-red-600');
+            button.classList.add('bg-indigo-600');
+        }, 3000);
+    }
+}
+
 async function deleteSource(sourceId, sourceName) {
     if (!confirm(`Delete source "${sourceName}"?\n\nThis will also delete associated learnings and questions.`)) {
         return;

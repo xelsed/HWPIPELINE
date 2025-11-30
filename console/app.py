@@ -260,7 +260,6 @@ def load_pipeline_state():
 
 # Initialize DB on startup
 init_db()
-load_pipeline_state()  # Load any saved state
 
 
 # ============================================================
@@ -612,53 +611,10 @@ def sources_cleanup_duplicates():
 
 @app.route("/sources/<int:source_id>/sync", methods=["POST"])
 def sources_sync(source_id):
-    """Sync a data source."""
-    with get_db() as conn:
-        source = conn.execute("SELECT * FROM sources WHERE id = ?", (source_id,)).fetchone()
-        
-        if not source:
-            return jsonify({"error": "Source not found"}), 404
-        
-        # Create adapter
-        config = json.loads(source["config"]) if source["config"] else {}
-        adapter = AdapterRegistry.create(source["type"], config)
-        
-        if not adapter:
-            return jsonify({"error": f"Unknown adapter type: {source['type']}"}), 400
-        
-        # Run sync
-        result = adapter.sync()
-        
-        # Get assignments
-        assignments = adapter.get_assignments()
-        
-        # Store assignments
-        for a in assignments:
-            if isinstance(a, list):
-                for item in a:
-                    _store_assignment(conn, item)
-            else:
-                _store_assignment(conn, a)
-        
-        # Update source last_sync
-        conn.execute(
-            "UPDATE sources SET last_sync = ? WHERE id = ?",
-            (datetime.now().isoformat(), source_id)
-        )
-        
-        # Log sync
-        conn.execute(
-            "INSERT INTO sync_logs (source_id, status, assignments_found, errors, started_at, completed_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (source_id, result.status, result.assignments_found, json.dumps(result.errors), result.started_at, result.completed_at)
-        )
-        
-        conn.commit()
-    
-    return jsonify({
-        "status": result.status,
-        "assignments_found": result.assignments_found,
-        "errors": result.errors
-    })
+    """Sync a data source - redirects to unified pipeline."""
+    # This route now uses the unified pipeline system
+    # Redirect to the API endpoint
+    return redirect(url_for('api_sync_source', source_id=source_id), code=307)
 
 
 def _store_assignment(conn, assignment: UnifiedAssignment):
@@ -827,67 +783,88 @@ def api_assignments():
 
 @app.route("/api/sync/<int:source_id>", methods=["POST"])
 def api_sync_source(source_id: int):
-    """API: Sync a specific source by ID."""
+    """API: Sync a specific source using the unified AI pipeline.
+    
+    This runs: scrape → discover → extract → normalize → store
+    All through the AI-driven pipeline system.
+    """
+    global pipeline_state
+    
     with get_db() as conn:
         source = conn.execute("SELECT * FROM sources WHERE id = ?", (source_id,)).fetchone()
         
         if not source:
             return jsonify({"status": "error", "message": "Source not found"}), 404
         
-        config = json.loads(source["config"]) if source["config"] else {}
-        adapter = AdapterRegistry.create(source["type"], config)
+        source_name = source["name"]
+        source_type = source["type"]
         
-        if not adapter:
-            return jsonify({"status": "error", "message": f"Unknown adapter type: {source['type']}"}), 400
-        
-        result = adapter.sync()
-        assignments = adapter.get_assignments()
-        
-        # Store assignments
-        stored_count = 0
-        for a in assignments:
-            items = a if isinstance(a, list) else [a]
-            for item in items:
-                try:
-                    _store_assignment(conn, item)
-                    stored_count += 1
-                except Exception as e:
-                    logger.warning(f"Failed to store assignment: {e}")
-        
-        # Update source last_sync
+    # Store source info in pipeline state
+    pipeline_state["source_id"] = source_id
+    pipeline_state["source_name"] = source_name
+    
+    # Emit start event
+    socketio.emit('step_progress', {
+        'step': 'sync',
+        'message': f'Starting sync for {source_name}...',
+        'timestamp': datetime.now().isoformat()
+    })
+    
+    # Run pipeline steps sequentially
+    steps = ['scrape', 'discover', 'extract', 'normalize', 'store']
+    results = {"source": source_name, "source_id": source_id, "steps": {}}
+    
+    for step in steps:
+        try:
+            # Call internal pipeline step handler
+            with app.test_request_context(json={"source": "github", "source_id": source_id}):
+                result = api_pipeline_step(step)
+                result_data = result.get_json()
+                results["steps"][step] = {"status": result_data.get("status", "error")}
+                
+                if result_data.get("status") != "success":
+                    results["status"] = "error"
+                    results["message"] = f"Step {step} failed: {result_data.get('message', 'Unknown error')}"
+                    break
+        except Exception as e:
+            logger.error(f"Pipeline step {step} failed: {e}")
+            results["status"] = "error"
+            results["message"] = f"Step {step} failed: {str(e)}"
+            break
+    else:
+        # All steps completed successfully
+        results["status"] = "success"
+        results["assignments_stored"] = results["steps"].get("store", {}).get("stored", 0)
+    
+    # Update source last_sync
+    with get_db() as conn:
         conn.execute(
             "UPDATE sources SET last_sync = ? WHERE id = ?",
             (datetime.now().isoformat(), source_id)
         )
         conn.commit()
-        
-        logger.info(f"Synced source {source['name']}: {result.assignments_found} found, {stored_count} stored")
-        
-        return jsonify({
-            "status": "success",
-            "source": source["name"],
-            "assignments": result.assignments_found,
-            "stored": stored_count
-        })
+    
+    return jsonify(results)
 
 
 @app.route("/api/sync/all", methods=["POST"])
 def api_sync_all():
-    """API: Sync all sources."""
+    """API: Sync all enabled sources using the unified pipeline."""
     with get_db() as conn:
         sources = conn.execute("SELECT * FROM sources WHERE enabled = 1").fetchall()
     
     results = []
     for source in sources:
-        config = json.loads(source["config"]) if source["config"] else {}
-        adapter = AdapterRegistry.create(source["type"], config)
-        
-        if adapter:
-            result = adapter.sync()
+        # Call single source sync
+        try:
+            with app.test_request_context(method='POST'):
+                result = api_sync_source(source["id"])
+                results.append(result.get_json())
+        except Exception as e:
             results.append({
                 "source": source["name"],
-                "status": result.status,
-                "found": result.assignments_found
+                "status": "error", 
+                "message": str(e)
             })
     
     return jsonify(results)
@@ -897,13 +874,16 @@ def api_sync_all():
 # PIPELINE API - Step-by-step pipeline control
 # ============================================================
 
-# Store pipeline state in memory (for demo - use DB in production)
+# Store pipeline state in memory (persisted to DB)
 pipeline_state = {
     "raw_data": None,
     "schema": None,
     "extracted": None,
     "normalized": None
 }
+
+# Load any saved state from previous runs
+load_pipeline_state()
 
 @app.route("/api/pipeline/<step>", methods=["POST"])
 def api_pipeline_step(step):
@@ -1090,6 +1070,7 @@ Return JSON with EXACT URLs from the list:
                 "sections_count": len(all_sections),
                 "courses_found": [c["name"] for c in course_repos]
             }
+            save_pipeline_state()  # Persist to database
             
             instructors = list(set(s["instructor"] for s in all_sections))
             courses = list(set(s.get("course", "unknown") for s in all_sections))
@@ -1174,6 +1155,7 @@ Return JSON:
             # Store sections data for extract step
             schema["_sections_data"] = sections
             pipeline_state["schema"] = schema
+            save_pipeline_state()  # Persist to database
             
             socketio.emit('step_completed', {
                 'step': 'discover',
@@ -1285,6 +1267,7 @@ Return JSON with assignments for ALL weeks:
             
             extracted = {"assignments": all_assignments}
             pipeline_state["extracted"] = extracted
+            save_pipeline_state()  # Persist to database
             
             # Generate questions for uncertain extractions
             source_id = request.json.get('source_id') if request.is_json else pipeline_state.get('source_id', 1)
@@ -1364,6 +1347,7 @@ Return JSON with assignments for ALL weeks:
             })
         
         pipeline_state["normalized"] = normalized
+        save_pipeline_state()  # Persist to database
         
         return jsonify({
             "status": "success",
@@ -1412,8 +1396,8 @@ Return JSON with assignments for ALL weeks:
 
 @app.route("/pipeline")
 def pipeline_view():
-    """Pipeline detailed view."""
-    return render_template("pipeline.html", state=pipeline_state)
+    """Pipeline view - redirects to main dashboard which has the pipeline UI."""
+    return redirect(url_for('dashboard'))
 
 
 @app.route("/runs")
