@@ -4,46 +4,112 @@
 {% block content %}
 <div class="space-y-6">
     <div class="flex justify-between items-center">
-        <h1 class="text-3xl font-bold text-gray-800">Calendar</h1>
-        <a href="/calendar/export.ics" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">
-            📅 Download .ics
-        </a>
-    </div>
-
-    <!-- Timeline View -->
-    <div class="bg-white rounded-lg shadow p-6">
-        <div class="space-y-4">
-            {% for a in assignments %}
-            <div class="flex items-start space-x-4 p-4 border-l-4 
-                {% if a.source_type == 'github' %}border-gray-800
-                {% elif a.source_type == 'brightspace' %}border-orange-500
-                {% else %}border-blue-500{% endif %} bg-gray-50 rounded">
-                <div class="flex-shrink-0 w-24 text-center">
-                    <p class="text-2xl font-bold text-gray-800">{{ a.due_date[8:10] if a.due_date else '??' }}</p>
-                    <p class="text-sm text-gray-500">{{ a.due_date[5:7] if a.due_date else '' }}/{{ a.due_date[:4] if a.due_date else '' }}</p>
-                </div>
-                <div class="flex-grow">
-                    <p class="font-medium text-gray-800">{{ a.title }}</p>
-                    <p class="text-sm text-gray-500">{{ a.instructor or 'Unknown' }} • Week {{ a.week_number or '?' }}</p>
-                    {% if a.description %}
-                    <p class="text-sm text-gray-600 mt-1">{{ a.description[:150] }}...</p>
-                    {% endif %}
-                </div>
-                <div class="flex-shrink-0">
-                    <span class="inline-block px-2 py-1 text-xs rounded 
-                        {% if a.source_type == 'github' %}bg-gray-800 text-white
-                        {% elif a.source_type == 'brightspace' %}bg-orange-500 text-white
-                        {% else %}bg-blue-500 text-white{% endif %}">
-                        {{ a.source_type }}
-                    </span>
-                </div>
-            </div>
-            {% else %}
-            <div class="text-center text-gray-500 py-8">
-                No assignments with due dates found.
-            </div>
-            {% endfor %}
+        <h1 class="text-3xl font-bold text-gray-800">📅 Course Calendar</h1>
+        <div class="flex gap-2">
+            <button onclick="toggleView('week')" id="btn-week" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">
+                📆 By Week
+            </button>
+            <button onclick="toggleView('instructor')" id="btn-instructor" class="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300">
+                👤 By Instructor
+            </button>
+            <a href="/calendar/export.ics" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">
+                📥 Export .ics
+            </a>
         </div>
     </div>
+
+    <!-- Week View -->
+    <div id="week-view" class="space-y-4">
+        {% set weeks = assignments|groupby('week_number') %}
+        {% for week_num, week_assignments in weeks %}
+        <div class="bg-white rounded-lg shadow overflow-hidden">
+            <div class="bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-4">
+                <h2 class="text-xl font-bold text-white">Week {{ week_num or '?' }}</h2>
+                <p class="text-indigo-100 text-sm">{{ week_assignments|length }} assignments across {{ week_assignments|map(attribute='section')|unique|list|length }} sections</p>
+            </div>
+            <div class="divide-y divide-gray-100">
+                {% for a in week_assignments %}
+                <div class="px-6 py-4 hover:bg-gray-50 cursor-pointer" onclick="window.location='/assignments/{{ a.id }}'">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-grow">
+                            <p class="font-medium text-gray-800">{{ a.title }}</p>
+                            <div class="flex items-center gap-3 mt-1 text-sm text-gray-500">
+                                <span class="inline-flex items-center">
+                                    <span class="w-2 h-2 rounded-full bg-indigo-500 mr-1"></span>
+                                    Section {{ a.section or '?' }}
+                                </span>
+                                <span>{{ a.instructor or 'Unknown' }}</span>
+                                {% if a.due_date %}
+                                <span class="text-orange-600">Due: {{ a.due_date }}</span>
+                                {% endif %}
+                            </div>
+                            {% if a.description %}
+                            <p class="text-sm text-gray-600 mt-2">{{ a.description[:120] }}{% if a.description|length > 120 %}...{% endif %}</p>
+                            {% endif %}
+                        </div>
+                        <span class="inline-block px-2 py-1 text-xs rounded bg-gray-800 text-white ml-4">
+                            {{ a.source_type }}
+                        </span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div class="bg-white rounded-lg shadow p-8 text-center text-gray-500">
+            No assignments found. Run the pipeline to extract homework.
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Instructor View (Hidden by default) -->
+    <div id="instructor-view" class="space-y-4 hidden">
+        {% set instructors = assignments|groupby('instructor') %}
+        {% for instructor_name, instructor_assignments in instructors %}
+        <div class="bg-white rounded-lg shadow overflow-hidden">
+            <div class="bg-gradient-to-r from-purple-600 to-pink-600 px-6 py-4">
+                <h2 class="text-xl font-bold text-white">{{ instructor_name or 'Unknown Instructor' }}</h2>
+                <p class="text-purple-100 text-sm">{{ instructor_assignments|length }} assignments • Section {{ instructor_assignments[0].section if instructor_assignments else '?' }}</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4">
+                {% for a in instructor_assignments|sort(attribute='week_number') %}
+                <div class="border rounded-lg p-4 hover:shadow-md cursor-pointer transition-shadow" onclick="window.location='/assignments/{{ a.id }}'">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="inline-block px-2 py-1 text-xs bg-purple-100 text-purple-800 rounded font-medium">Week {{ a.week_number or '?' }}</span>
+                        {% if a.due_date %}
+                        <span class="text-xs text-orange-600">{{ a.due_date }}</span>
+                        {% endif %}
+                    </div>
+                    <p class="font-medium text-gray-800 text-sm">{{ a.title }}</p>
+                    {% if a.description %}
+                    <p class="text-xs text-gray-500 mt-1">{{ a.description[:80] }}{% if a.description|length > 80 %}...{% endif %}</p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
 </div>
+
+<script>
+function toggleView(view) {
+    const weekView = document.getElementById('week-view');
+    const instructorView = document.getElementById('instructor-view');
+    const btnWeek = document.getElementById('btn-week');
+    const btnInstructor = document.getElementById('btn-instructor');
+    
+    if (view === 'week') {
+        weekView.classList.remove('hidden');
+        instructorView.classList.add('hidden');
+        btnWeek.className = 'px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700';
+        btnInstructor.className = 'px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300';
+    } else {
+        weekView.classList.add('hidden');
+        instructorView.classList.remove('hidden');
+        btnWeek.className = 'px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300';
+        btnInstructor.className = 'px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700';
+    }
+}
+</script>
 {% endblock %}

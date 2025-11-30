@@ -114,6 +114,33 @@ socket.on('pipeline_completed', function(data) {
     );
 });
 
+// Source created (auto-created when pipeline runs without configured source)
+socket.on('source_created', function(data) {
+    console.log('Source created:', data);
+    appendToLog(`[System] Auto-created source: ${data.name} (${data.url})`, 'info');
+    
+    // Reload the page to show the new source in sidebar
+    // Or update the sidebar dynamically
+    const sourcesPanel = document.querySelector('.sources-panel');
+    if (sourcesPanel) {
+        const noSourcesMsg = sourcesPanel.querySelector('.no-sources');
+        if (noSourcesMsg) {
+            noSourcesMsg.innerHTML = `
+                <div class="source-item">
+                    <span class="source-icon">📁</span>
+                    <span class="source-name">${data.name}</span>
+                </div>
+            `;
+        }
+    }
+    
+    // Update stats if present
+    const activeSourcesStat = document.getElementById('active-sources-count');
+    if (activeSourcesStat) {
+        activeSourcesStat.textContent = '1';
+    }
+});
+
 // ============================================================
 // HELPER FUNCTIONS
 // ============================================================

@@ -206,13 +206,61 @@ def init_db():
         CREATE INDEX IF NOT EXISTS idx_steps_status ON pipeline_steps(status);
         CREATE INDEX IF NOT EXISTS idx_assignments_due ON assignments(due_date);
         CREATE INDEX IF NOT EXISTS idx_assignments_source ON assignments(source_type);
+        
+        -- Persistent pipeline state (survives restarts)
+        CREATE TABLE IF NOT EXISTS pipeline_state_store (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            raw_data TEXT,
+            schema TEXT,
+            extracted TEXT,
+            normalized TEXT,
+            updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+        
+        -- Insert default row if not exists
+        INSERT OR IGNORE INTO pipeline_state_store (id) VALUES (1);
         """)
         conn.commit()
     logger.info("Database initialized successfully")
 
 
+def save_pipeline_state():
+    """Save pipeline state to database for persistence."""
+    with get_db() as conn:
+        conn.execute("""
+            UPDATE pipeline_state_store SET
+                raw_data = ?,
+                schema = ?,
+                extracted = ?,
+                normalized = ?,
+                updated_at = datetime('now')
+            WHERE id = 1
+        """, (
+            json.dumps(pipeline_state.get("raw_data")) if pipeline_state.get("raw_data") else None,
+            json.dumps(pipeline_state.get("schema")) if pipeline_state.get("schema") else None,
+            json.dumps(pipeline_state.get("extracted")) if pipeline_state.get("extracted") else None,
+            json.dumps(pipeline_state.get("normalized")) if pipeline_state.get("normalized") else None
+        ))
+        conn.commit()
+    logger.info("Pipeline state saved to database")
+
+
+def load_pipeline_state():
+    """Load pipeline state from database on startup."""
+    global pipeline_state
+    with get_db() as conn:
+        row = conn.execute("SELECT raw_data, schema, extracted, normalized FROM pipeline_state_store WHERE id = 1").fetchone()
+        if row:
+            pipeline_state["raw_data"] = json.loads(row[0]) if row[0] else None
+            pipeline_state["schema"] = json.loads(row[1]) if row[1] else None
+            pipeline_state["extracted"] = json.loads(row[2]) if row[2] else None
+            pipeline_state["normalized"] = json.loads(row[3]) if row[3] else None
+            logger.info("Pipeline state loaded from database")
+
+
 # Initialize DB on startup
 init_db()
+load_pipeline_state()  # Load any saved state
 
 
 # ============================================================
@@ -878,54 +926,191 @@ def api_pipeline_step(step):
         })
         
         if source == "github":
-            url = "https://github.com/ITPNYU/ICM-2025-Code"
+            # Start with known ITP org - AI will discover courses
+            base_org = "https://github.com/ITPNYU"
+            headers = {"User-Agent": "HWPipeline/1.0"}
             
+            # First, discover what courses exist in the org
             socketio.emit('step_progress', {
                 'step': 'scrape',
-                'message': f'Fetching {url}...',
+                'message': 'Discovering ITP courses...',
                 'timestamp': datetime.now().isoformat()
             })
             
-            start_time = time.time()
-            resp = requests.get(url, headers={"User-Agent": "HWPipeline/1.0"})
-            soup = BeautifulSoup(resp.text, 'html.parser')
-            content = soup.find('article', class_='markdown-body')
-            text = content.get_text(separator='\n', strip=True) if content else ""
+            # Check for current year ICM repos (Code and Media)
+            import openai
+            from dotenv import load_dotenv
+            load_dotenv()
+            client = openai.OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
             
-            # Get links
-            links = []
-            for a in soup.find_all('a', href=True):
-                if 'wiki' in a['href'].lower() and 'homework' in a['href'].lower():
-                    links.append({"text": a.get_text(strip=True), "url": a['href']})
+            # Try to find related course repos
+            course_repos = []
+            potential_repos = [
+                "ICM-2025-Code",
+                "ICM-2025-Media", 
+                "ICM-2024-Code",
+                "ICM-2024-Media"
+            ]
+            
+            for repo_name in potential_repos:
+                try:
+                    check_url = f"https://github.com/ITPNYU/{repo_name}"
+                    check_resp = requests.head(check_url, headers=headers, timeout=5)
+                    if check_resp.status_code == 200:
+                        course_repos.append({"name": repo_name, "url": check_url})
+                        logger.info(f"Found course repo: {repo_name}")
+                except:
+                    pass
+            
+            if not course_repos:
+                course_repos = [{"name": "ICM-2025-Code", "url": "https://github.com/ITPNYU/ICM-2025-Code"}]
+            
+            socketio.emit('step_progress', {
+                'step': 'scrape',
+                'message': f'Found {len(course_repos)} course repos: {", ".join(r["name"] for r in course_repos)}',
+                'timestamp': datetime.now().isoformat()
+            })
+            
+            # Process each course repo
+            all_sections = []
+            all_links = []
+            main_text = ""
+            
+            start_time = time.time()
+            
+            # Process each course repo
+            for course in course_repos:
+                url = course["url"]
+                course_name = course["name"]
+                
+                socketio.emit('step_progress', {
+                    'step': 'scrape',
+                    'message': f'Fetching {course_name}...',
+                    'timestamp': datetime.now().isoformat()
+                })
+                
+                resp = requests.get(url, headers=headers)
+                soup = BeautifulSoup(resp.text, 'html.parser')
+                content = soup.find('article', class_='markdown-body')
+                course_text = content.get_text(separator='\n', strip=True) if content else ""
+                main_text += f"\n=== {course_name} ===\n{course_text}\n"
+                
+                # Get relevant links from this course
+                relevant_links = []
+                for a in soup.find_all('a', href=True):
+                    href = a['href']
+                    link_text = a.get_text(strip=True)
+                    full_url = href if href.startswith('http') else f"https://github.com{href}"
+                    link_data = {"text": link_text, "url": full_url, "course": course_name}
+                    all_links.append(link_data)
+                    
+                    href_lower = href.lower()
+                    if any(kw in href_lower for kw in ['homework', 'assignment', 'syllabus', 'wiki', 'week']):
+                        relevant_links.append(link_data)
+                
+                socketio.emit('step_progress', {
+                    'step': 'scrape',
+                    'message': f'{course_name}: Found {len(relevant_links)} relevant links. Using AI...',
+                    'timestamp': datetime.now().isoformat()
+                })
+                
+                # Use AI to identify homework pages for this course
+                ai_prompt = f"""From this list of links for {course_name}, select ONLY the ones that lead to homework/assignment pages.
+
+LINKS ON PAGE:
+{json.dumps(relevant_links, indent=2)}
+
+RULES:
+1. You MUST select URLs exactly as they appear in the list above - do NOT modify or make up URLs
+2. Select links that contain actual homework assignments for students
+3. EXCLUDE: discussion pages, Q&A, old archives, external sites
+4. INCLUDE: homework pages, syllabus, assignment pages
+
+Return JSON with EXACT URLs from the list:
+{{
+    "homework_pages": [
+        {{"url": "EXACT url from list above", "text": "link text", "instructor": "name if detectable", "section": "number if detectable", "reason": "brief reason"}}
+    ],
+    "pattern_discovered": "URL pattern you noticed",
+    "total_found": number
+}}"""
+                
+                try:
+                    ai_response = client.chat.completions.create(
+                        model="gpt-4o-mini",
+                        messages=[{"role": "user", "content": ai_prompt}],
+                        response_format={"type": "json_object"}
+                    )
+                    ai_result = json.loads(ai_response.choices[0].message.content)
+                    homework_links = ai_result.get("homework_pages", [])
+                    pattern_found = ai_result.get("pattern_discovered", "unknown")
+                    logger.info(f"{course_name} - AI pattern: {pattern_found}, found {len(homework_links)} pages")
+                except Exception as e:
+                    logger.error(f"AI link analysis failed for {course_name}: {e}")
+                    homework_links = []
+                
+                # Fetch each homework page for this course
+                for i, hw in enumerate(homework_links):
+                    hw_url = hw.get("url", "")
+                    hw_instructor = hw.get("instructor", "Unknown")
+                    hw_section = hw.get("section", str(i+1).zfill(2))
+                    
+                    socketio.emit('step_progress', {
+                        'step': 'scrape',
+                        'message': f'{course_name}: Fetching {hw_instructor} ({hw_section})... [{i+1}/{len(homework_links)}]',
+                        'timestamp': datetime.now().isoformat()
+                    })
+                    
+                    try:
+                        page_resp = requests.get(hw_url, headers=headers, timeout=15)
+                        page_soup = BeautifulSoup(page_resp.text, 'html.parser')
+                        page_content = page_soup.find('article', class_='markdown-body') or page_soup.find('div', class_='markdown-body')
+                        page_text = page_content.get_text(separator='\n', strip=True) if page_content else ""
+                        
+                        all_sections.append({
+                            "url": hw_url,
+                            "instructor": hw_instructor,
+                            "section": hw_section,
+                            "course": course_name,
+                            "text": page_text,
+                            "ai_reason": hw.get("reason", "")
+                        })
+                        logger.info(f"Scraped: {course_name} - {hw_instructor} section {hw_section}: {len(page_text)} chars")
+                    except Exception as e:
+                        logger.warning(f"Failed to scrape {hw_url}: {e}")
             
             duration = int((time.time() - start_time) * 1000)
             
+            # Store full data from all courses
             pipeline_state["raw_data"] = {
-                "url": url,
-                "text": text[:2000],
-                "links": links[:10]
+                "url": "https://github.com/ITPNYU",
+                "text": main_text,
+                "links": all_links[:50],
+                "sections": all_sections,
+                "sections_count": len(all_sections),
+                "courses_found": [c["name"] for c in course_repos]
             }
+            
+            instructors = list(set(s["instructor"] for s in all_sections))
+            courses = list(set(s.get("course", "unknown") for s in all_sections))
             
             result = {
                 "status": "success",
                 "step": "scrape",
                 "source": source,
-                "text_length": len(text),
-                "links_found": len(links),
-                "preview": text[:200],
+                "text_length": len(main_text),
+                "sections_scraped": len(all_sections),
+                "courses_found": courses,
+                "instructors": instructors,
                 "duration_ms": duration
             }
             
-            # Emit step completed event
             socketio.emit('step_completed', {
                 'step': 'scrape',
                 'status': 'success',
                 'source': source,
-                'data_size': len(text),
-                'summary': {
-                    'text_length': len(text),
-                    'links_found': len(links)
-                },
+                'data_size': len(main_text),
+                'summary': f'courses: {len(courses)}, sections: {len(all_sections)}, instructors: {",".join(instructors)}',
                 'duration_ms': duration,
                 'timestamp': datetime.now().isoformat()
             })
@@ -944,7 +1129,6 @@ def api_pipeline_step(step):
             from dotenv import load_dotenv
             load_dotenv()
             
-            # Emit progress event
             socketio.emit('step_started', {
                 'step': 'discover',
                 'source': source,
@@ -953,27 +1137,31 @@ def api_pipeline_step(step):
             
             socketio.emit('step_progress', {
                 'step': 'discover',
-                'message': 'Analyzing page structure with AI...',
+                'message': 'Analyzing course structure...',
                 'timestamp': datetime.now().isoformat()
             })
             
+            # Get sections from scrape step
+            sections = pipeline_state['raw_data'].get('sections', [])
+            sections_info = [{"section": s.get("section"), "instructor": s.get("instructor")} for s in sections if isinstance(s, dict)]
+            
             client = openai.OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
             
-            prompt = f"""Analyze this course page and discover its structure.
+            prompt = f"""Analyze this course structure.
 
-PAGE CONTENT:
-{pipeline_state['raw_data']['text'][:4000]}
+MAIN PAGE:
+{pipeline_state['raw_data'].get('text', '')[:2000]}
 
-LINKS:
-{json.dumps(pipeline_state['raw_data']['links'][:10], indent=2)}
+SECTIONS FOUND ({len(sections_info)}):
+{json.dumps(sections_info, indent=2)}
 
-Return JSON with:
+Return JSON:
 {{
-    "page_type": "syllabus|homework|wiki",
-    "instructors": ["list of names"],
-    "weeks": number,
-    "homework_fields": ["title", "description", "due_date", ...],
-    "homework_pages": ["urls to scrape"]
+    "course_name": "course name",
+    "instructors": ["list"],
+    "total_sections": {len(sections_info)},
+    "weeks_per_section": 7,
+    "homework_fields": ["title", "description", "week_number", "resources"]
 }}"""
             
             response = client.chat.completions.create(
@@ -983,20 +1171,23 @@ Return JSON with:
             )
             
             schema = json.loads(response.choices[0].message.content)
+            # Store sections data for extract step
+            schema["_sections_data"] = sections
             pipeline_state["schema"] = schema
             
-            # Emit completion event
             socketio.emit('step_completed', {
                 'step': 'discover',
                 'status': 'success',
                 'source': source,
+                'sections_found': len(sections),
                 'timestamp': datetime.now().isoformat()
             })
             
             return jsonify({
                 "status": "success",
                 "step": "discover",
-                "schema": schema
+                "schema": {k: v for k, v in schema.items() if not k.startswith('_')},
+                "sections_found": len(sections)
             })
             
         except Exception as e:
@@ -1008,76 +1199,147 @@ Return JSON with:
             }), 500
     
     elif step == "extract":
-        # TIER 2 PHASE 2: Structured Extraction
+        # TIER 2 PHASE 2: Structured Extraction - Process ALL sections
         if not pipeline_state["schema"]:
             return jsonify({"status": "error", "message": "Run discover first"})
         
-        import openai
-        client = openai.OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-        
-        prompt = f"""Extract homework assignments from this content.
+        try:
+            import openai
+            from dotenv import load_dotenv
+            load_dotenv()
+            
+            socketio.emit('step_started', {
+                'step': 'extract',
+                'source': source,
+                'timestamp': datetime.now().isoformat()
+            })
+            
+            client = openai.OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+            
+            # Get sections from schema or raw_data
+            sections = pipeline_state["schema"].get("_sections_data", [])
+            if not sections:
+                sections = pipeline_state["raw_data"].get("sections", [])
+            
+            if not sections:
+                return jsonify({"status": "error", "message": "No sections to extract"})
+            
+            all_assignments = []
+            
+            # Process each section
+            for i, section in enumerate(sections):
+                if not isinstance(section, dict):
+                    continue
+                    
+                sec_num = section.get("section", "unknown")
+                sec_instructor = section.get("instructor", "Unknown")
+                sec_text = section.get("text", "")
+                sec_url = section.get("url", "")
+                sec_course = section.get("course", "ICM-2025-Code")
+                
+                if not sec_text:
+                    continue
+                
+                socketio.emit('step_progress', {
+                    'step': 'extract',
+                    'message': f'Extracting Section {sec_num} ({sec_instructor})... [{i+1}/{len(sections)}]',
+                    'timestamp': datetime.now().isoformat()
+                })
+                
+                prompt = f"""Extract ALL homework assignments from this ITP course section.
+Section {sec_num} taught by {sec_instructor}.
 
-SCHEMA TO USE:
-{json.dumps(pipeline_state['schema'], indent=2)}
+PAGE CONTENT:
+{sec_text[:6000]}
 
-CONTENT:
-{pipeline_state['raw_data']['text'][:6000]}
-
-Return JSON:
+Return JSON with assignments for ALL weeks:
 {{
     "assignments": [
-        {{"title": "...", "description": "...", "week": 1, "due_date": "YYYY-MM-DD or null", "instructor": "..."}}
+        {{"title": "Week 1: ...", "description": "...", "week_number": 1, "instructor": "{sec_instructor}", "section": "{sec_num}"}}
     ]
 }}"""
-        
-        response = client.chat.completions.create(
-            model="gpt-4o-mini",
-            messages=[{"role": "user", "content": prompt}],
-            response_format={"type": "json_object"}
-        )
-        
-        extracted = json.loads(response.choices[0].message.content)
-        pipeline_state["extracted"] = extracted
-        
-        # Phase 12: Generate questions for uncertain extractions
-        # Get source info from request or pipeline state
-        source_id = request.json.get('source_id') if request.is_json else pipeline_state.get('source_id', 1)
-        run_id = pipeline_state.get('run_id', 1)
-        
-        questions = generate_questions_for_run(
-            source_id=source_id,
-            run_id=run_id,
-            raw_data=pipeline_state['raw_data']['text'],
-            extracted_data=extracted,
-            confidence=0.6
-        )
-        
-        # Save questions to database
-        if questions:
-            with get_db() as conn:
-                for q in questions:
-                    conn.execute("""
-                        INSERT INTO ai_questions 
-                        (source_id, run_id, question_type, question_text, context, options, status, confidence_before, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, (q['source_id'], q['run_id'], q['question_type'], q['question_text'], 
-                          q['context'], q['options'], q['status'], q['confidence_before'], q['created_at']))
-                conn.commit()
+                
+                try:
+                    response = client.chat.completions.create(
+                        model="gpt-4o-mini",
+                        messages=[{"role": "user", "content": prompt}],
+                        response_format={"type": "json_object"}
+                    )
+                    
+                    result = json.loads(response.choices[0].message.content)
+                    assignments = result.get("assignments", [])
+                    
+                    # Add section metadata
+                    for a in assignments:
+                        a["instructor"] = sec_instructor
+                        a["section"] = sec_num
+                        a["source_url"] = sec_url
+                        a["course"] = sec_course
+                    
+                    all_assignments.extend(assignments)
+                    logger.info(f"Extracted {len(assignments)} assignments from section {sec_num}")
+                    
+                except Exception as e:
+                    logger.error(f"Failed to extract section {sec_num}: {e}")
+                    continue
             
-            # Emit Socket.IO event about new questions
-            socketio.emit('new_questions', {
-                'count': len(questions),
-                'source_id': source_id
+            extracted = {"assignments": all_assignments}
+            pipeline_state["extracted"] = extracted
+            
+            # Generate questions for uncertain extractions
+            source_id = request.json.get('source_id') if request.is_json else pipeline_state.get('source_id', 1)
+            run_id = pipeline_state.get('run_id', 1)
+            
+            questions = generate_questions_for_run(
+                source_id=source_id,
+                run_id=run_id,
+                raw_data=pipeline_state['raw_data'].get('text', ''),
+                extracted_data=extracted,
+                confidence=0.6
+            )
+            
+            if questions:
+                with get_db() as conn:
+                    for q in questions:
+                        conn.execute("""
+                            INSERT INTO ai_questions 
+                            (source_id, run_id, question_type, question_text, context, options, status, confidence_before, created_at)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """, (q['source_id'], q['run_id'], q['question_type'], q['question_text'], 
+                              q['context'], q['options'], q['status'], q['confidence_before'], q['created_at']))
+                    conn.commit()
+                socketio.emit('new_questions', {'count': len(questions), 'source_id': source_id})
+            
+            socketio.emit('step_completed', {
+                'step': 'extract',
+                'status': 'success',
+                'source': source,
+                'assignments_found': len(all_assignments),
+                'timestamp': datetime.now().isoformat()
             })
-            logger.info(f"Generated {len(questions)} questions for source {source_id}")
-        
-        return jsonify({
-            "status": "success",
-            "step": "extract",
-            "assignments_found": len(extracted.get("assignments", [])),
-            "sample": extracted.get("assignments", [])[:3],
-            "questions_generated": len(questions)
-        })
+            
+            return jsonify({
+                "status": "success",
+                "step": "extract",
+                "assignments_found": len(all_assignments),
+                "sections_processed": len(sections),
+                "sample": all_assignments[:3],
+                "questions_generated": len(questions) if questions else 0
+            })
+            
+        except Exception as e:
+            logger.error(f"Extract step error: {e}")
+            socketio.emit('step_completed', {
+                'step': 'extract',
+                'status': 'error',
+                'error': str(e),
+                'timestamp': datetime.now().isoformat()
+            })
+            return jsonify({
+                "status": "error",
+                "step": "extract",
+                "message": str(e)
+            }), 500
     
     elif step == "normalize":
         # TIER 3: Normalize to unified schema
@@ -1086,16 +1348,19 @@ Return JSON:
         
         normalized = []
         for i, a in enumerate(pipeline_state["extracted"].get("assignments", [])):
+            section = a.get("section", "00")
+            week = a.get("week_number") or a.get("week", 0)
             normalized.append({
                 "id": f"github_icm_{i}_{a.get('title', '')[:20].replace(' ', '_').lower()}",
                 "title": a.get("title", ""),
                 "description": a.get("description", ""),
                 "due_date": a.get("due_date"),
-                "week_number": a.get("week"),
+                "week_number": week,
+                "section": section,
                 "instructor": a.get("instructor", ""),
-                "course_id": "ICM-2025-Code",
+                "course_id": a.get("course") or "ICM-2025-Code",
                 "source_type": "github",
-                "source_url": pipeline_state["raw_data"]["url"]
+                "source_url": a.get("source_url") or pipeline_state["raw_data"]["url"]
             })
         
         pipeline_state["normalized"] = normalized
@@ -1119,11 +1384,11 @@ Return JSON:
                 try:
                     conn.execute("""
                         INSERT OR REPLACE INTO assignments 
-                        (id, title, description, due_date, course_id, instructor, week_number, source_type, source_url, updated_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        (id, title, description, due_date, course_id, instructor, week_number, section, source_type, source_url, updated_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, (
                         a["id"], a["title"], a["description"], a.get("due_date"),
-                        a.get("course_id"), a.get("instructor"), a.get("week_number"),
+                        a.get("course_id"), a.get("instructor"), a.get("week_number"), a.get("section"),
                         a.get("source_type"), a.get("source_url"), datetime.now().isoformat()
                     ))
                     stored += 1

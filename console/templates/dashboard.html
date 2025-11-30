@@ -8,8 +8,11 @@
     <div class="flex items-center justify-between mb-4">
         <h1 class="text-3xl font-bold text-gray-800">📊 Pipeline Console</h1>
         <div class="flex gap-2">
+            <button onclick="showLiveTransform()" class="px-4 py-2 bg-violet-500 text-white rounded hover:bg-violet-600" title="View schema transformation">
+                🔄 View Transform
+            </button>
             <button onclick="openSchemaChat()" class="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700" title="Chat with AI about schema">
-                🧠 AI Schema Chat
+                🧠 AI Chat
             </button>
             <a href="/sources" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">
                 + Add Source
@@ -272,6 +275,162 @@
 </div>
 
 <script>
+// ============================================================
+// LIVE TRANSFORMATION VIEWER
+// ============================================================
+
+/**
+ * Show the live transformation view with current pipeline data
+ */
+async function showLiveTransform() {
+    try {
+        // Fetch current pipeline state
+        const response = await fetch('/api/pipeline/state');
+        const state = await response.json();
+        
+        if (!state.raw_data && !state.extracted) {
+            alert('No pipeline data yet. Run the pipeline first (Scrape → Discover → Extract).');
+            return;
+        }
+        
+        // Create modal if it doesn't exist
+        let modal = document.getElementById('live-transform-modal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'live-transform-modal';
+            modal.style.cssText = `
+                position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+                background: rgba(0,0,0,0.8); z-index: 10000;
+                display: flex; align-items: center; justify-content: center; padding: 20px;
+            `;
+            modal.innerHTML = `
+                <div style="background: white; border-radius: 12px; max-width: 1400px; width: 100%; max-height: 95vh; overflow: auto; position: relative;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: #7c3aed; color: white; border-radius: 12px 12px 0 0;">
+                        <h2 style="margin: 0; font-size: 18px;">🔄 Live Schema Transformation</h2>
+                        <button onclick="document.getElementById('live-transform-modal').remove()"
+                                style="background: rgba(255,255,255,0.2); color: white; border: none; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 18px;">×</button>
+                    </div>
+                    <div id="live-transform-container"></div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        } else {
+            modal.style.display = 'flex';
+        }
+        
+        // Check if TransformationViewer is available
+        if (!window.TransformationViewer) {
+            document.getElementById('live-transform-container').innerHTML = '<p style="padding: 20px; color: red;">TransformationViewer not loaded</p>';
+            return;
+        }
+        
+        const viewer = new TransformationViewer('live-transform-container');
+        
+        // Prepare raw input display
+        let rawInput = 'No raw data available';
+        if (state.raw_data) {
+            rawInput = typeof state.raw_data === 'object' 
+                ? (state.raw_data.text || JSON.stringify(state.raw_data)).substring(0, 2500)
+                : String(state.raw_data).substring(0, 2500);
+        }
+        
+        // Prepare structured output
+        let structuredOutput = state.extracted || state.schema || { message: 'No extracted data yet' };
+        if (structuredOutput.assignments && structuredOutput.assignments.length > 0) {
+            // Show first assignment as the main output
+            structuredOutput = structuredOutput.assignments[0];
+        }
+        
+        // Build inferences from the extraction
+        const inferences = buildInferencesFromState(state);
+        
+        viewer.show(rawInput, structuredOutput, inferences);
+        
+    } catch (error) {
+        console.error('Error showing live transform:', error);
+        alert('Error loading transformation view: ' + error.message);
+    }
+}
+
+/**
+ * Build inference objects from pipeline state for visualization
+ */
+function buildInferencesFromState(state) {
+    const inferences = [];
+    
+    // If we have stored inferences, use those
+    if (state.inferences && Array.isArray(state.inferences)) {
+        return state.inferences;
+    }
+    
+    // Otherwise, build from extracted data
+    const extracted = state.extracted;
+    if (!extracted) return inferences;
+    
+    const assignments = extracted.assignments || [];
+    if (assignments.length === 0) return inferences;
+    
+    const first = assignments[0];
+    
+    // Infer transformations based on extracted fields
+    if (first.due_date) {
+        inferences.push({
+            type: 'date_parse',
+            field: 'due_date',
+            from: 'Natural language date',
+            to: first.due_date,
+            reasoning: 'Converted date text to ISO format (YYYY-MM-DD)',
+            confidence: 0.92
+        });
+    }
+    
+    if (first.week !== undefined || first.week_number !== undefined) {
+        inferences.push({
+            type: 'extraction',
+            field: 'week_number',
+            from: 'Week X prefix',
+            to: String(first.week || first.week_number),
+            reasoning: 'Extracted numeric week from title or heading',
+            confidence: 0.95
+        });
+    }
+    
+    if (first.instructor) {
+        inferences.push({
+            type: 'mapping',
+            field: 'instructor',
+            from: 'Instructor: Name',
+            to: first.instructor,
+            reasoning: 'Identified instructor from labeled line',
+            confidence: 0.88
+        });
+    }
+    
+    if (first.title) {
+        inferences.push({
+            type: 'extraction',
+            field: 'title',
+            from: 'Page heading/content',
+            to: first.title,
+            reasoning: 'Extracted assignment title from content',
+            confidence: 0.96
+        });
+    }
+    
+    if (first.description) {
+        inferences.push({
+            type: 'extraction',
+            field: 'description',
+            from: 'Assignment text',
+            to: first.description.substring(0, 50) + '...',
+            reasoning: 'Extracted description from assignment content',
+            confidence: 0.85
+        });
+    }
+    
+    return inferences;
+}
+
 // Helper: Clear log
 function clearLog() {
     const logContainer = document.getElementById('live-log');

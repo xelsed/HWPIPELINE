@@ -32,6 +32,15 @@
                 </select>
             </div>
             <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Section</label>
+                <select name="section" title="Filter by section" class="px-3 py-2 border border-gray-300 rounded">
+                    <option value="">All Sections</option>
+                    {% for s in sections %}
+                    <option value="{{ s.section }}">Section {{ s.section }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Source</label>
                 <select name="source" title="Filter by source" class="px-3 py-2 border border-gray-300 rounded">
                     <option value="">All Sources</option>
@@ -53,6 +62,7 @@
             <thead class="bg-gray-50">
                 <tr>
                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Title</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Section</th>
                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Instructor</th>
                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Week</th>
                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Due Date</th>
@@ -64,10 +74,15 @@
                 <tr class="hover:bg-gray-50 cursor-pointer" onclick="window.location='/assignments/{{ a.id }}'">
                     <td class="px-6 py-4">
                         <p class="font-medium text-gray-800">{{ a.title }}</p>
-                        <p class="text-sm text-gray-500">{{ a.description[:100] if a.description else '' }}...</p>
+                        <p class="text-sm text-gray-500">{{ a.description[:80] if a.description else '' }}{% if a.description and a.description|length > 80 %}...{% endif %}</p>
+                    </td>
+                    <td class="px-6 py-4 text-sm">
+                        <span class="inline-block px-2 py-1 bg-indigo-100 text-indigo-800 rounded font-medium">{{ a.section or '-' }}</span>
                     </td>
                     <td class="px-6 py-4 text-sm text-gray-600">{{ a.instructor or '-' }}</td>
-                    <td class="px-6 py-4 text-sm text-gray-600">{{ a.week_number or '-' }}</td>
+                    <td class="px-6 py-4 text-sm">
+                        <span class="inline-block px-2 py-1 bg-purple-100 text-purple-800 rounded">Week {{ a.week_number or '?' }}</span>
+                    </td>
                     <td class="px-6 py-4 text-sm text-gray-600">{{ a.due_date or '-' }}</td>
                     <td class="px-6 py-4">
                         <span class="inline-block px-2 py-1 text-xs rounded 
