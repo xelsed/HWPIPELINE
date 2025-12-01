@@ -1208,7 +1208,10 @@ Return JSON:
             
             all_assignments = []
             
-            # Process each section
+            # ================================================================
+            # AI-MANAGED EXTRACTION: Three-phase approach to prevent data loss
+            # ================================================================
+            
             for i, section in enumerate(sections):
                 if not isinstance(section, dict):
                     continue
@@ -1224,34 +1227,134 @@ Return JSON:
                 
                 socketio.emit('step_progress', {
                     'step': 'extract',
-                    'message': f'Extracting Section {sec_num} ({sec_instructor})... [{i+1}/{len(sections)}]',
+                    'message': f'[Phase 1] Mapping content for {sec_instructor}... [{i+1}/{len(sections)}]',
                     'timestamp': datetime.now().isoformat()
                 })
                 
-                prompt = f"""Extract ALL homework assignments from this ITP course section.
-Section {sec_num} taught by {sec_instructor}.
+                # ============================================================
+                # PHASE 1: Content Mapping - AI scans full content structure
+                # ============================================================
+                mapping_prompt = f"""Analyze this homework page and identify ALL weeks present.
+Section {sec_num} taught by {sec_instructor}, Course: {sec_course}
 
-PAGE CONTENT:
-{sec_text[:6000]}
+Content length: {len(sec_text)} characters
 
-Return JSON with assignments for ALL weeks:
+FULL CONTENT (scan for all week numbers mentioned):
+{sec_text}
+
+TASK: Identify every week number mentioned in this content.
+Return JSON:
 {{
-    "assignments": [
-        {{"title": "Week 1: ...", "description": "...", "week_number": 1, "instructor": "{sec_instructor}", "section": "{sec_num}"}}
-    ]
+    "weeks_found": [1, 2, 3, ...],  // List ALL week numbers you find
+    "total_weeks": 7,
+    "content_summary": "Brief description of what content exists"
 }}"""
                 
                 try:
-                    response = client.chat.completions.create(
+                    # Phase 1: Map content structure
+                    map_response = client.chat.completions.create(
                         model="gpt-4o-mini",
-                        messages=[{"role": "user", "content": prompt}],
+                        messages=[{"role": "user", "content": mapping_prompt}],
+                        response_format={"type": "json_object"}
+                    )
+                    content_map = json.loads(map_response.choices[0].message.content)
+                    weeks_found = content_map.get("weeks_found", [])
+                    
+                    logger.info(f"Phase 1: {sec_instructor} has weeks {weeks_found}")
+                    
+                    socketio.emit('step_progress', {
+                        'step': 'extract',
+                        'message': f'[Phase 2] Extracting {len(weeks_found)} weeks for {sec_instructor}...',
+                        'timestamp': datetime.now().isoformat()
+                    })
+                    
+                    # ============================================================
+                    # PHASE 2: Targeted Extraction - Extract each week specifically
+                    # ============================================================
+                    section_assignments = []
+                    
+                    # Send full content but ask for specific weeks to ensure nothing missed
+                    extract_prompt = f"""Extract homework assignments for ALL weeks from this ITP course section.
+Section {sec_num} taught by {sec_instructor}, Course: {sec_course}
+
+CONTEXT: Fall 2025 semester at NYU ITP. Semester starts September 2, 2025.
+
+YOU MUST EXTRACT ASSIGNMENTS FOR THESE WEEKS: {weeks_found}
+(These weeks were identified in the content - do not skip any!)
+
+FULL PAGE CONTENT:
+{sec_text}
+
+INSTRUCTIONS:
+1. Extract assignment for EVERY week in the list above: {weeks_found}
+2. For assigned_date:
+   - FIRST: Look for explicit dates (e.g., "September 16", "Oct 7")
+   - IF NO DATE: Calculate from week number (Sept 2 + (week-1)*7 days)
+3. Set date_source to "explicit" or "calculated"
+
+Return JSON with one assignment per week found:
+{{
+    "assignments": [
+        {{
+            "title": "Week N: [assignment title]", 
+            "description": "[what to do]", 
+            "week_number": N, 
+            "assigned_date": "YYYY-MM-DD",
+            "date_source": "calculated"
+        }}
+    ],
+    "weeks_extracted": [1, 2, 3, ...]
+}}"""
+                    
+                    extract_response = client.chat.completions.create(
+                        model="gpt-4o-mini",
+                        messages=[{"role": "user", "content": extract_prompt}],
                         response_format={"type": "json_object"}
                     )
                     
-                    result = json.loads(response.choices[0].message.content)
+                    result = json.loads(extract_response.choices[0].message.content)
                     assignments = result.get("assignments", [])
+                    weeks_extracted = result.get("weeks_extracted", [a.get("week_number") for a in assignments])
                     
-                    # Add section metadata
+                    # ============================================================
+                    # PHASE 3: Completeness Validation - Check for missed weeks
+                    # ============================================================
+                    missed_weeks = set(weeks_found) - set(weeks_extracted)
+                    
+                    if missed_weeks:
+                        socketio.emit('step_progress', {
+                            'step': 'extract',
+                            'message': f'[Phase 3] Recovering {len(missed_weeks)} missed weeks for {sec_instructor}...',
+                            'timestamp': datetime.now().isoformat()
+                        })
+                        
+                        # Targeted recovery for missed weeks
+                        recovery_prompt = f"""I need to extract assignments for SPECIFIC WEEKS that were missed.
+Section {sec_num} taught by {sec_instructor}
+
+MISSING WEEKS TO FIND: {list(missed_weeks)}
+
+Search the content carefully for these specific weeks:
+{sec_text}
+
+Return JSON with assignments ONLY for the missing weeks:
+{{
+    "assignments": [
+        {{"title": "Week N: ...", "description": "...", "week_number": N, "assigned_date": "YYYY-MM-DD", "date_source": "calculated"}}
+    ]
+}}"""
+                        
+                        recovery_response = client.chat.completions.create(
+                            model="gpt-4o-mini",
+                            messages=[{"role": "user", "content": recovery_prompt}],
+                            response_format={"type": "json_object"}
+                        )
+                        recovery_result = json.loads(recovery_response.choices[0].message.content)
+                        recovered = recovery_result.get("assignments", [])
+                        assignments.extend(recovered)
+                        logger.info(f"Phase 3: Recovered {len(recovered)} assignments for weeks {missed_weeks}")
+                    
+                    # Add section metadata to all assignments
                     for a in assignments:
                         a["instructor"] = sec_instructor
                         a["section"] = sec_num
@@ -1259,7 +1362,7 @@ Return JSON with assignments for ALL weeks:
                         a["course"] = sec_course
                     
                     all_assignments.extend(assignments)
-                    logger.info(f"Extracted {len(assignments)} assignments from section {sec_num}")
+                    logger.info(f"Extracted {len(assignments)} assignments from {sec_instructor} (weeks: {sorted(set(a.get('week_number',0) for a in assignments))})")
                     
                 except Exception as e:
                     logger.error(f"Failed to extract section {sec_num}: {e}")
@@ -1333,11 +1436,14 @@ Return JSON with assignments for ALL weeks:
         for i, a in enumerate(pipeline_state["extracted"].get("assignments", [])):
             section = a.get("section", "00")
             week = a.get("week_number") or a.get("week", 0)
+            # Use assigned_date (from AI) as due_date for calendar, fallback to due_date if present
+            assigned_date = a.get("assigned_date") or a.get("due_date")
             normalized.append({
                 "id": f"github_icm_{i}_{a.get('title', '')[:20].replace(' ', '_').lower()}",
                 "title": a.get("title", ""),
                 "description": a.get("description", ""),
-                "due_date": a.get("due_date"),
+                "due_date": assigned_date,
+                "date_source": a.get("date_source", "unknown"),
                 "week_number": week,
                 "section": section,
                 "instructor": a.get("instructor", ""),
